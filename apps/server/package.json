@@ -18,12 +18,14 @@
     "express-rate-limit": "^8.7.6",
     "google-auth-library": "^11.4.1",
     "mongoose": "^9.13.6",
+    "socket.io": "^4.8.4",
     "zod": "^4.6.7"
   },
   "devDependencies": {
     "@types/cookie-parser": "^1.4.10",
     "@types/cors": "^2.8.19",
     "@types/express": "^5.0.6",
-    "@types/node": "^24.19.5"
+    "@types/node": "^24.19.5",
+    "socket.io-client": "^4.8.4"
   }
 }

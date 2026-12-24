@@ -15,12 +15,15 @@ export function updateSharing(changes: { enabled?: boolean; visibility?: Visibil
   return changeAccount('PATCH', '/users/location-sharing', changes);
 }
 
-/** The API only keeps a spot near the position, and only while sharing is on. */
-export function saveLocation({ latitude, longitude }: Coordinates) {
-  // Three decimals are about 100 metres. Nothing more exact ever leaves the device.
+/** Three decimals are about 100 metres. Nothing more exact ever leaves the device. */
+export function roundPosition({ latitude, longitude }: Coordinates): Coordinates {
   const round = (degrees: number) => Math.round(degrees * 1000) / 1000;
-  const position = { latitude: round(latitude), longitude: round(longitude) };
-  return changeAccount('PUT', '/users/location', position);
+  return { latitude: round(latitude), longitude: round(longitude) };
+}
+
+/** The API only keeps a spot near the position, and only while sharing is on. */
+export function saveLocation(position: Coordinates) {
+  return changeAccount('PUT', '/users/location', roundPosition(position));
 }
 
 /** Erases the stored spot and turns sharing off. */

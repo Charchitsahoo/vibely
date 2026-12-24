@@ -16,7 +16,7 @@ export default defineConfig(({ mode }) => {
     strictPort: true,
     // The browser reaches the API through the web app's own address. This keeps the
     // session cookie first-party, the same way the hosted version works.
-    proxy: { '/api': `http://localhost:${PORT}` },
+    proxy: { '/api': { target: `http://localhost:${PORT}`, ws: true } },
   };
 
   return {

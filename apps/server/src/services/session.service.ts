@@ -1,3 +1,4 @@
+import { EventEmitter } from 'node:events';
 import type { SessionRepository } from '../repositories/session.repository.ts';
 import type { UserRepository } from '../repositories/user.repository.ts';
 import type { User } from '../types/user.ts';
@@ -17,9 +18,28 @@ export interface StartedSession {
   expiresAt: Date;
 }
 
+export interface ActiveSession {
+  /** Hash of the token, which is safe to keep in memory. */
+  id: string;
+  user: User;
+  expiresAt: Date;
+}
+
 export type SessionService = ReturnType<typeof createSessionService>;
 
 export function createSessionService(sessions: SessionRepository, users: UserRepository) {
+  const events = new EventEmitter<{ ended: [string] }>();
+
+  /** Returns the session a token belongs to, or null if it is not valid. */
+  async function findSession(token: string): Promise<ActiveSession | null> {
+    const id = toSessionId(token);
+    const session = await sessions.findById(id);
+    // Expired sessions are removed in the background, up to a minute late.
+    if (!session || session.expiresAt.getTime() <= Date.now()) return null;
+    const user = await users.findById(session.userId);
+    return user && { id, user, expiresAt: session.expiresAt };
+  }
+
   return {
     async start(userId: string): Promise<StartedSession> {
       const token = createToken();
@@ -28,16 +48,21 @@ export function createSessionService(sessions: SessionRepository, users: UserRep
       return { token, userId, expiresAt };
     },
 
-    /** Returns the person a session token belongs to, or null if it is not valid. */
+    findSession,
+
     async findUser(token: string): Promise<User | null> {
-      const session = await sessions.findById(toSessionId(token));
-      // Expired sessions are removed in the background, up to a minute late.
-      if (!session || session.expiresAt.getTime() <= Date.now()) return null;
-      return users.findById(session.userId);
+      return (await findSession(token))?.user ?? null;
     },
 
     async end(token: string): Promise<void> {
-      await sessions.delete(toSessionId(token));
+      const id = toSessionId(token);
+      await sessions.delete(id);
+      events.emit('ended', id);
+    },
+
+    /** Calls the listener with the ID of each session that is ended by signing out. */
+    onEnd(listener: (sessionId: string) => void): void {
+      events.on('ended', listener);
     },
   };
 }

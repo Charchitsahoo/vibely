@@ -18,6 +18,12 @@ export function toSummary({ id, username, displayName, avatar, location }: Perso
   };
 }
 
+/** The same for real-time updates, which also know whether someone is moving right now. */
+export function toLiveSummary(person: Person, live: boolean) {
+  const { location, ...summary } = toSummary(person);
+  return { ...summary, location: location && { ...location, live } };
+}
+
 /** A public profile. It tells whether someone is on the map, but not where. */
 export function toProfile({ id, username, displayName, avatar, bio, location }: Person) {
   return { id, username, displayName, avatar, bio, onMap: location !== null };

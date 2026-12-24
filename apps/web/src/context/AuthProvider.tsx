@@ -1,6 +1,7 @@
 import { type ReactNode, useCallback, useEffect, useMemo, useState } from 'react';
 import { ApiError } from '../services/api';
 import { endSession, fetchAccount, getAccountHint } from '../services/auth';
+import { rememberLive } from '../services/live-tab';
 import type { Account } from '../types/account';
 import { AuthContext, type AuthContextValue, type Session } from './auth-context';
 
@@ -49,10 +50,15 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     };
   }, []);
 
+  useEffect(() => {
+    if (status === 'signed-out' || status === 'expired') rememberLive(null);
+  }, [status]);
+
   const retry = useCallback(() => setSession(CHECKING), []);
 
   const signOut = useCallback(async () => {
     await endSession();
+    rememberLive(null);
     // A fresh page load leaves nothing of the account behind in memory.
     window.location.replace('/');
   }, []);
@@ -75,9 +81,39 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     [authorize],
   );
 
+  const mergeAccount = useCallback((changes: Partial<Account>) => {
+    setSession((current) =>
+      current.user ? { status: 'signed-in', user: { ...current.user, ...changes } } : current,
+    );
+  }, []);
+
+  const checkSession = useCallback(async () => {
+    if (!getAccountHint()) {
+      setSession(SIGNED_OUT);
+      return false;
+    }
+    try {
+      const user = await fetchAccount();
+      setSession({ status: 'signed-in', user });
+    } catch (error) {
+      if (!isExpired(error)) return true;
+      setSession(EXPIRED);
+      return false;
+    }
+    return true;
+  }, []);
+
   const value = useMemo<AuthContextValue>(
-    () => ({ session, retry, signOut, authorize, updateAccount }),
-    [session, retry, signOut, authorize, updateAccount],
+    () => ({
+      session,
+      retry,
+      signOut,
+      authorize,
+      updateAccount,
+      mergeAccount,
+      checkSession,
+    }),
+    [session, retry, signOut, authorize, updateAccount, mergeAccount, checkSession],
   );
 
   return <AuthContext value={value}>{children}</AuthContext>;

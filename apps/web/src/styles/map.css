@@ -15,3 +15,10 @@
     outline-offset: -4px;
   }
 }
+
+/* While someone's marker moves to a new spot. See HtmlMarker. */
+@media (prefers-reduced-motion: no-preference) {
+  .map-marker.is-gliding {
+    transition: transform 1s var(--ease-soft);
+  }
+}

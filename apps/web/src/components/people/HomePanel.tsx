@@ -5,6 +5,7 @@ import { fetchSuggestions } from '../../services/people';
 import type { Person } from '../../types/person';
 import { LocationCard } from '../location/LocationCard';
 import { LoadProblem } from '../ui/LoadProblem';
+import { OnlineNow } from './OnlineNow';
 import { PersonRow, PersonRowSkeletons } from './PersonRow';
 
 const NEW_ACCOUNT_MS = 10 * 60 * 1000;
@@ -26,10 +27,7 @@ export function HomePanel({ onSelect }: HomePanelProps) {
       </h2>
       <LocationCard />
       <PanelSection title="Online now">
-        {/* Nobody is shown as online until the API really knows it. */}
-        <p className="text-[0.9375rem] text-ink-soft">
-          Vibely can't tell who is online yet. Your people will light up here once it can.
-        </p>
+        <OnlineNow onSelect={onSelect} />
       </PanelSection>
       <Suggestions onSelect={onSelect} />
     </div>

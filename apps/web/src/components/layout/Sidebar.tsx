@@ -5,6 +5,7 @@ import { AccountAvatar } from '../account/AccountAvatar';
 import { SignOutButton } from '../auth/SignOutButton';
 import { Icon } from '../ui/Icon';
 import { Logo } from '../ui/Logo';
+import { ConnectionStatus } from './ConnectionStatus';
 import { HOME, type NavigationItem, PROFILE, SIDEBAR_ITEMS } from './navigation';
 
 const ITEM = 'flex h-11 items-center gap-3 rounded-xl px-3 font-medium';
@@ -49,6 +50,7 @@ export function Sidebar({ className }: { className?: string }) {
             <span className="block truncate text-sm text-ink-mute">@{user.username}</span>
           </span>
         </NavLink>
+        <ConnectionStatus className="h-9 px-3" />
         <SignOutButton
           className={cn(ITEM, 'text-ink-soft transition-colors hover:bg-white/5 hover:text-ink')}
         />

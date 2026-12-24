@@ -10,9 +10,13 @@ export interface Person {
   displayName: string;
   avatar: string;
   /** An approximate spot, or null when there is none to see. */
-  location: (Coordinates & { updatedDaysAgo: number }) | null;
-  /** Left out as long as the API does not know who is online. */
-  online?: boolean;
+  location:
+    | (Coordinates & {
+        updatedDaysAgo: number;
+        /** Whether the spot follows them. Only known from real-time updates. */
+        live?: boolean;
+      })
+    | null;
 }
 
 export type PersonOnMap = Person & { location: NonNullable<Person['location']> };

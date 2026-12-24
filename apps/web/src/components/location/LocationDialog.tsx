@@ -66,7 +66,7 @@ const PROMISES: ReadonlyArray<{ icon: IconName; text: string }> = [
   },
   {
     icon: 'locate',
-    text: 'Your browser asks for permission once. Vibely never follows you around.',
+    text: 'Your spot follows you while Vibely is open. After you close it, the last spot stays.',
   },
   { icon: 'eye-off', text: 'You can stop at any time, which erases your spot.' },
 ];

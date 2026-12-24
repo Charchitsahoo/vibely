@@ -1,10 +1,13 @@
-import { divIcon } from 'leaflet';
-import { type FocusEvent, type ReactNode, use, useMemo, useState } from 'react';
+import { divIcon, type LatLng, type Marker as LeafletMarker } from 'leaflet';
+import { type FocusEvent, type ReactNode, use, useEffect, useMemo, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
-import { Marker } from 'react-leaflet';
+import { Marker, useMap } from 'react-leaflet';
 import type { Coordinates } from '../../types/person';
 import { toLatLng } from './map-view';
 import { RevealContext } from './reveal-context';
+
+/** As long as the transition in map.css. */
+const GLIDE_MS = 1_000;
 
 interface HtmlMarkerProps {
   spot: Coordinates;
@@ -26,6 +29,26 @@ export function HtmlMarker({ spot, layer = 0, onPress, children }: HtmlMarkerPro
   );
   const position = useMemo(() => toLatLng({ latitude, longitude }), [latitude, longitude]);
 
+  // Glides to a new spot. The transition must not be there at any other time, because
+  // Leaflet also moves markers when the map is zoomed.
+  const map = useMap();
+  const markerRef = useRef<LeafletMarker>(null);
+  const lastPosition = useRef<LatLng>(position);
+  useEffect(() => {
+    const marker = markerRef.current?.getElement();
+    if (!marker || lastPosition.current === position) return;
+    lastPosition.current = position;
+    const stop = () => marker.classList.remove('is-gliding');
+    marker.classList.add('is-gliding');
+    const timer = window.setTimeout(stop, GLIDE_MS);
+    map.once('zoomstart', stop);
+    return () => {
+      window.clearTimeout(timer);
+      map.off('zoomstart', stop);
+      stop();
+    };
+  }, [map, position]);
+
   function handleFocus(event: FocusEvent) {
     // Only for the keyboard. Moving the map during a click would make the click miss.
     if (event.target.matches(':focus-visible')) reveal(spot);
@@ -34,6 +57,7 @@ export function HtmlMarker({ spot, layer = 0, onPress, children }: HtmlMarkerPro
   return (
     <>
       <Marker
+        ref={markerRef}
         position={position}
         icon={icon}
         // The button inside takes the focus instead.

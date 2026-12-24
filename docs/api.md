@@ -193,6 +193,48 @@ The six people who joined most recently, in the same format, without `hasMore`.
 
 `onMap` tells whether someone shares a spot, but not where. People who can't be seen, IDs that don't exist and malformed IDs all get the same 404, so the answer does not reveal whether an account exists. The signed-in person's own account is available from `/api/auth/me`.
 
+## Real-time updates
+
+Socket.IO runs on the same server and port as the API, at the path `/api/socket`. It uses WebSockets, and falls back to long polling where those are blocked.
+
+A connection needs the session cookie and an `Origin` header equal to `APP_URL`, because browsers do not apply CORS to WebSockets. The account always comes from the session. Anything a client says about its identity is ignored. When a connection is refused, `error.data.code` is `unauthorized`, `unavailable` or `too-many`. Connections are closed as soon as their session ends, and within 30 seconds of its expiry.
+
+### From the client
+
+| Event             | Content                                                                 | Reply                                                                                                                                   |
+| ----------------- | ----------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------- |
+| `location:update` | `{ latitude, longitude }`, with the same rules as `/api/users/location` | `{ ok: true, location }` or `{ ok: false, reason, retryAfterMs? }`. The reason is `invalid`, `too-soon`, `sharing-off` or `unavailable` |
+| `location:pause`  | Nothing. This device no longer follows its position                     | None                                                                                                                                    |
+
+All other events are ignored, so clients cannot send anything to each other.
+
+### From the server
+
+| Event                | Content               | Meaning                                                                                  |
+| -------------------- | --------------------- | ---------------------------------------------------------------------------------------- |
+| `connection:status`  | `{ status }`          | `ready` after connecting, `session-ended` or `restarting` before closing                 |
+| `presence:update`    | `{ people, hasMore }` | Everyone who is online, after connecting. Up to 200 people                               |
+| `presence:online`    | `{ person }`          | Someone came online, became visible or changed their name or photo                       |
+| `presence:offline`   | `{ id }`              | Someone went offline or can no longer be seen                                            |
+| `location:changed`   | `{ person }`          | Someone has a new spot, or started or stopped being live. Also sent to their own devices |
+| `location:removed`   | `{ id }`              | Someone's spot is gone                                                                   |
+| `location:disabled`  | Nothing               | Sharing was turned off. Only sent to someone's own devices                               |
+| `visibility:changed` | `{ visibility }`      | The audience was changed. Only sent to someone's own devices                             |
+
+A `person` has the same fields as on the map, plus `location.live`, which tells whether the spot follows them at the moment.
+
+### Presence
+
+People are online while the server holds at least one connection of theirs, from any tab or device. After the last one is lost, they have five seconds to come back, so a reload goes unnoticed. Signing out takes effect at once. A device that disappears without closing the connection is noticed after about 30 seconds.
+
+Presence is kept in memory and never written to the database. **It is not shared between server instances.** Running more than one would need a shared store and a Socket.IO adapter.
+
+### Live locations
+
+While someone shares their location, the web app follows the device and sends a position after a move of at least 100 metres, or more when the position is inaccurate, and at most every ten seconds. The API accepts one update every three seconds per person. It only writes to the database and informs others when the approximate spot changes, which happens when someone enters another 1.5 km square, or once an hour.
+
+Every message about a person is checked against the visibility rules for each recipient. When a change makes someone invisible, those who could see them receive `presence:offline` and `location:removed`.
+
 ## Location privacy
 
 The API applies these rules itself and does not rely on the web app:
@@ -200,7 +242,7 @@ The API applies these rules itself and does not rely on the web app:
 - **Off by default.** New accounts don't share their location, and their visibility is `friends`, which currently hides them from everyone. The web app asks the browser for a position only after someone turns sharing on.
 - **No exact positions.** The web app asks for a low-accuracy position and rounds it to about 100 m. The API does not store even that: it divides the world into squares of 1.5 by 1.5 km and saves a spot inside the same square, at most 2 km from the position it received. Each person has a fixed spot in each square, so repeated updates can't be averaged to find the real position.
 - **Deleted when sharing stops.** Turning sharing off deletes the spot at once, and an update that arrives later is refused.
-- **Visible to everyone or to nobody.** Others can only find people whose visibility is `public`: on the map, in search, in suggestions and through their profile. Until the friends feature exists, `friends` hides a person from everyone, just like `hidden`. The rule is part of every database query, so no list or profile can include anyone else.
+- **Visible to everyone or to nobody.** Others can only find people whose visibility is `public`: on the map, in search, in suggestions, through their profile and in real-time updates. Until the friends feature exists, `friends` hides a person from everyone, just like `hidden`. The rule is part of every database query, so no list or profile can include anyone else.
 - **Nothing private for others.** Other people never receive email addresses, Google IDs, sharing settings or exact times.
 - **No positions in the log.** The API does not log request bodies.
 
@@ -237,12 +279,15 @@ Google's access token is not used or stored.
 | Signing in (each attempt counts as 2) | 60 in ten minutes per IP address |
 | Account and people                    | 300 per minute per IP address    |
 | Saving a spot                         | 10 per minute per person         |
+| Real-time location updates            | One every 3 seconds per person   |
+| Opening real-time connections         | 120 per minute per IP address    |
+| Open real-time connections            | 20 per person                    |
 
 Behind a reverse proxy, `TRUSTED_PROXIES` has to match the number of proxies. Otherwise all visitors share one limit.
 
 ## Stored data
 
-**`users`**: `googleId`, `email`, `username`, `displayName`, `avatar`, `bio`, `status`, `locationSharing`, `visibility`, `location`, `locationUpdatedAt`, `createdAt` and `updatedAt`. `googleId`, `email` and `username` are unique. `location` is the approximate spot as a GeoJSON point, and only exists while sharing is on. `status` stays `offline` until real-time presence is added.
+**`users`**: `googleId`, `email`, `username`, `displayName`, `avatar`, `bio`, `status`, `locationSharing`, `visibility`, `location`, `locationUpdatedAt`, `createdAt` and `updatedAt`. `googleId`, `email` and `username` are unique. `location` is the approximate spot as a GeoJSON point, and only exists while sharing is on. `status` is not used, because presence is only kept in memory.
 
 Indexes on `visibility` combined with `location`, `locationUpdatedAt` and `createdAt` serve the map, its date filter and the suggestions. The API creates missing indexes when it connects to the database.
 

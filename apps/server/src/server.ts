@@ -1,10 +1,12 @@
 import { createApp } from './app.ts';
 import { connectDatabase, disconnectDatabase, isDatabaseReady } from './config/database.ts';
 import { loadEnv } from './config/env.ts';
+import { startRealtime } from './realtime/index.ts';
 import { mongoPeopleRepository } from './repositories/people.repository.ts';
 import { mongoSessionRepository } from './repositories/session.repository.ts';
 import { mongoUserRepository } from './repositories/user.repository.ts';
 import { createGoogleAuth } from './services/google.service.ts';
+import { createServices } from './services/index.ts';
 
 const env = loadEnv();
 
@@ -15,15 +17,19 @@ const google = env.google
     })
   : null;
 
+const services = createServices({
+  peopleRepository: mongoPeopleRepository,
+  sessionRepository: mongoSessionRepository,
+  userRepository: mongoUserRepository,
+});
+
 const app = createApp({
   appUrl: env.appUrl,
   corsOrigins: env.corsOrigins,
   google,
   isDatabaseReady,
-  peopleRepository: mongoPeopleRepository,
-  sessionRepository: mongoSessionRepository,
+  services,
   trustedProxies: env.trustedProxies,
-  userRepository: mongoUserRepository,
 });
 
 const server = app.listen(env.port, (error) => {
@@ -44,10 +50,18 @@ const server = app.listen(env.port, (error) => {
   if (env.mongodbUri) void connectDatabase(env.mongodbUri);
 });
 
+const realtime = startRealtime(server, {
+  appUrl: env.appUrl,
+  isDatabaseReady,
+  services,
+  trustedProxies: env.trustedProxies,
+});
+
 function shutDown(): void {
-  server.close(() => {
-    void disconnectDatabase().finally(() => process.exit(0));
-  });
+  void realtime
+    .close()
+    .then(disconnectDatabase)
+    .finally(() => process.exit(0));
   server.closeIdleConnections();
 }
 

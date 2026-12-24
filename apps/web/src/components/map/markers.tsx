@@ -1,5 +1,8 @@
 import { Circle } from 'react-leaflet';
 import { SPOT_ACCURACY_KM } from '../../config/map';
+import { useLocationSharing } from '../../hooks/useLocationSharing';
+import { usePresence } from '../../hooks/usePresence';
+import { useSocket } from '../../hooks/useSocket';
 import type { Account } from '../../types/account';
 import type { Coordinates, PersonOnMap } from '../../types/person';
 import { cn } from '../../utils/cn';
@@ -24,17 +27,20 @@ interface PersonMarkerProps {
 }
 
 export function PersonMarker({ person, selected, showName, onSelect }: PersonMarkerProps) {
+  const isLive = usePresence(person.id) === 'live';
+
   return (
     <HtmlMarker spot={person.location} layer={selected ? 2 : 0} onPress={() => onSelect(person)}>
       <button
         type="button"
-        aria-label={`${person.displayName}, show profile`}
+        aria-label={`${person.displayName}${isLive ? ', sharing live' : ''}, show profile`}
         aria-pressed={selected}
         className={PIN}
       >
         <PinFrame
           className={cn('w-13', GROWS, selected && 'scale-125 group-hover/pin:scale-125')}
           tone={selected ? 'violet' : 'white'}
+          live={isLive}
         >
           <PersonAvatar person={person} />
         </PinFrame>
@@ -95,11 +101,24 @@ interface YouMarkerProps {
 
 /** The signed-in person's own spot. Stays below other people, so nobody gets covered. */
 export function YouMarker({ user, spot, onOpen }: YouMarkerProps) {
+  const { tracking } = useLocationSharing();
+  const isConnected = useSocket().state === 'connected';
+
   return (
     <HtmlMarker spot={spot} layer={-1} onPress={onOpen}>
       <button type="button" aria-label="Your spot, change your location" className={PIN}>
-        <PinFrame tone="violet" className={cn('w-13', GROWS)}>
+        <PinFrame
+          tone="violet"
+          live={tracking === 'live' && isConnected}
+          className={cn('w-13', GROWS)}
+        >
           <AccountAvatar user={user} className="size-full" />
+          <span
+            className={cn(
+              'absolute top-0 right-0 size-[26%] rounded-full border-2 border-white',
+              isConnected ? 'bg-online' : 'bg-ink-mute',
+            )}
+          />
         </PinFrame>
         <span className={cn(LABEL, 'bg-violet text-white')}>You</span>
       </button>

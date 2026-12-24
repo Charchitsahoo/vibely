@@ -18,6 +18,10 @@ export interface AuthContextValue {
   authorize: <T>(request: Promise<T>) => Promise<T>;
   /** Shows the account that a request returns after changing it. */
   updateAccount: (request: Promise<Account>) => Promise<Account>;
+  /** Shows changes that were already made elsewhere. */
+  mergeAccount: (changes: Partial<Account>) => void;
+  /** Loads the account again. Returns false when the session has ended. */
+  checkSession: () => Promise<boolean>;
 }
 
 export const AuthContext = createContext<AuthContextValue | null>(null);

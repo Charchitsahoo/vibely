@@ -1,8 +1,9 @@
 import { type ReactNode, useCallback, useMemo, useRef, useState } from 'react';
 import { LocationDialog } from '../components/location/LocationDialog';
 import { useAccount, useAuth } from '../hooks/useAuth';
+import { useLiveLocation } from '../hooks/useLiveLocation';
 import { toApiError } from '../services/api';
-import { PositionError, type PositionProblem, requestPosition } from '../services/geolocation';
+import { PositionError, type PositionProblem } from '../services/geolocation';
 import { removeLocation, saveLocation, updateSharing } from '../services/location';
 import type { Account, Visibility } from '../types/account';
 import { LocationContext, type LocationContextValue } from './location-context';
@@ -32,6 +33,10 @@ export function LocationProvider({ children }: { children: ReactNode }) {
   const [activity, setActivity] = useState<LocationContextValue['activity']>(null);
   const [problem, setProblem] = useState<string | null>(null);
   const [pendingAudience, setPendingAudience] = useState<Visibility | null>(null);
+  const [shares, setShares] = useState(0);
+  const { tracking, locate, follow, end } = useLiveLocation(() => {
+    setProblem(POSITION_PROBLEMS.denied);
+  });
   const latestAttempt = useRef(0);
   const latestRequest = useRef<Promise<unknown>>(Promise.resolve());
 
@@ -73,24 +78,32 @@ export function LocationProvider({ children }: { children: ReactNode }) {
   const closeDialog = useCallback(() => {
     // Someone who closes the dialog has changed their mind. If the browser still answers
     // later, the position must not be used.
+    if (activity === 'locating') end();
     latestAttempt.current += 1;
     setActivity(null);
     setPendingAudience(null);
     setProblem(null);
     setDialogOpen(false);
-  }, []);
+  }, [activity, end]);
 
   const share = useCallback(
     (audience?: Visibility) =>
       run(async (isCurrent) => {
         setActivity('locating');
-        const position = await requestPosition();
+        const position = await locate();
         if (!isCurrent()) return;
         setActivity('saving');
-        await send(() => updateSharing({ enabled: true, visibility: audience }));
-        await send(() => saveLocation(position));
+        try {
+          await send(() => updateSharing({ enabled: true, visibility: audience }));
+          await send(() => saveLocation(position));
+        } catch (error) {
+          end();
+          throw error;
+        }
+        follow();
+        setShares((count) => count + 1);
       }),
-    [run, send],
+    [run, send, locate, follow, end],
   );
 
   const setAudience = useCallback(
@@ -101,12 +114,26 @@ export function LocationProvider({ children }: { children: ReactNode }) {
     [run, send],
   );
 
-  const stop = useCallback(() => run(() => send(removeLocation)), [run, send]);
+  const stop = useCallback(() => {
+    // Whatever happens to the request, nothing more is sent from here.
+    end();
+    return run(() => send(removeLocation));
+  }, [run, send, end]);
 
   const audience = pendingAudience ?? visibility;
   const value = useMemo<LocationContextValue>(
-    () => ({ activity, problem, audience, openDialog, share, setAudience, stop }),
-    [activity, problem, audience, openDialog, share, setAudience, stop],
+    () => ({
+      activity,
+      problem,
+      audience,
+      tracking,
+      shares,
+      openDialog,
+      share,
+      setAudience,
+      stop,
+    }),
+    [activity, problem, audience, tracking, shares, openDialog, share, setAudience, stop],
   );
 
   return (

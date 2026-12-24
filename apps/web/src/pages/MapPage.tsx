@@ -30,6 +30,8 @@ import { useDocumentTitle } from '../hooks/useDocumentTitle';
 import { useLocationSharing } from '../hooks/useLocationSharing';
 import { useMapPeople } from '../hooks/useMapPeople';
 import { useMediaQuery } from '../hooks/useMediaQuery';
+import { useLiveState } from '../hooks/usePresence';
+import { useSocket } from '../hooks/useSocket';
 import { type Coordinates, isOnMap, type Person, type PersonOnMap } from '../types/person';
 import { cn } from '../utils/cn';
 import { EASE_SOFT } from '../utils/motion';
@@ -49,7 +51,7 @@ export function MapPage() {
   useDocumentTitle(exploring ? EXPLORE.label : HOME.label);
 
   const user = useAccount();
-  const { openDialog } = useLocationSharing();
+  const { openDialog, shares } = useLocationSharing();
   const isWide = useMediaQuery('(width >= 64rem)');
   const reducedMotion = useMediaQuery('(prefers-reduced-motion: reduce)');
 
@@ -76,9 +78,15 @@ export function MapPage() {
     { near, updatedWithin: DAYS[filters.time] },
     view,
   );
-  // The list may have newer details than the search result someone was selected from.
+  // Both of these may have newer details than the search result someone was selected from.
+  const selectedId = selection?.person.id ?? '';
+  const selectedSpot = useLiveState(({ spots }) => spots.get(selectedId));
   const selected =
-    selection && (people.find(({ id }) => id === selection.person.id) ?? selection.person);
+    selection &&
+    (people.find(({ id }) => id === selectedId) ??
+      (selectedSpot
+        ? (selectedSpot.person ?? { ...selection.person, location: null })
+        : selection.person));
   const selectedOnMap = selected && isOnMap(selected) ? selected : null;
   const peopleInView = view
     ? people.filter(({ location }) => view.bounds.contains(toLatLng(location)))
@@ -131,16 +139,15 @@ export function MapPage() {
     if (selection) showSelection(selection);
   }, [selection]);
 
-  // Goes to your own spot whenever it has been shared or updated.
-  const updatedAt = spot?.updatedAt;
-  const lastUpdateRef = useRef(updatedAt);
-  const showUpdate = useEffectEvent(() => {
+  // Goes to your own spot when you start sharing. Later, the map stays where you left it.
+  const lastShareRef = useRef(shares);
+  const showOwnSpot = useEffectEvent(() => {
     if (spot) showSpot(spot);
   });
   useEffect(() => {
-    if (updatedAt !== lastUpdateRef.current) showUpdate();
-    lastUpdateRef.current = updatedAt;
-  }, [updatedAt]);
+    if (shares !== lastShareRef.current) showOwnSpot();
+    lastShareRef.current = shares;
+  }, [shares]);
 
   const findPerson = (person: Person) => setSelection({ person, fly: true });
   const selectMarker = (person: PersonOnMap) => setSelection({ person, fly: false });
@@ -354,8 +361,10 @@ function SidePanel({ children }: { children: ReactNode }) {
 /** Shows whether other people can see you, and leads to the settings for it. */
 function SharingButton({ onOpen }: { onOpen: () => void }) {
   const { locationSharing, location } = useAccount();
-  const { audience } = useLocationSharing();
+  const { audience, tracking } = useLocationSharing();
+  const isConnected = useSocket().state === 'connected';
   const visible = location !== null && audience === 'public';
+  const isLive = tracking === 'live' && isConnected;
 
   if (!locationSharing) {
     return (
@@ -377,7 +386,7 @@ function SharingButton({ onOpen }: { onOpen: () => void }) {
       )}
     >
       <Icon name={visible ? 'eye' : 'eye-off'} className="size-5 text-violet-bright" />
-      {visible ? 'On the map' : 'Hidden'}
+      {visible ? (isLive ? 'Sharing live' : 'On the map') : 'Hidden'}
     </button>
   );
 }

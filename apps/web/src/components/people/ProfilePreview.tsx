@@ -1,5 +1,6 @@
 import { useEffect, useEffectEvent, useRef, useState } from 'react';
 import { SPOT_ACCURACY_KM } from '../../config/map';
+import { useLiveState, usePresence } from '../../hooks/usePresence';
 import { useRequest } from '../../hooks/useRequest';
 import { fetchProfile } from '../../services/people';
 import type { Person } from '../../types/person';
@@ -24,7 +25,10 @@ interface ProfilePreviewProps {
 export function ProfilePreview({ person, onClose, onShowOnMap, onOutdated }: ProfilePreviewProps) {
   const ref = useRef<HTMLElement>(null);
   const [opener] = useState(() => document.activeElement);
-  const { data, error, reload } = useRequest(person.id, (signal) =>
+  const presence = usePresence(person.id);
+  // Someone who leaves the map may have become hidden, so the profile is loaded again.
+  const hasLeft = useLiveState(({ spots }) => spots.get(person.id)?.person === null);
+  const { data, error, reload } = useRequest(`${person.id} ${hasLeft}`, (signal) =>
     fetchProfile(person.id, signal),
   );
   const gone = error?.status === 404;
@@ -71,7 +75,7 @@ export function ProfilePreview({ person, onClose, onShowOnMap, onOutdated }: Pro
             <h2 className="text-heading wrap-anywhere">{person.displayName}</h2>
             <p className="text-ink-mute">
               @{person.username}
-              {person.online !== undefined && ` · ${person.online ? 'Online' : 'Offline'}`}
+              {presence && ` · ${presence === 'offline' ? 'Offline' : 'Online'}`}
             </p>
           </div>
         </div>
@@ -87,7 +91,7 @@ export function ProfilePreview({ person, onClose, onShowOnMap, onOutdated }: Pro
               {!data && !error && <Skeleton className="mt-1.5 h-4 w-4/5" />}
             </div>
             {error && <LoadProblem message={error.message} onRetry={reload} />}
-            <PlaceNote person={person} />
+            <PlaceNote person={person} live={presence === 'live'} />
             {person.location && (
               <Button className="mt-4 w-full" onClick={onShowOnMap}>
                 Show on map
@@ -101,7 +105,9 @@ export function ProfilePreview({ person, onClose, onShowOnMap, onOutdated }: Pro
   );
 }
 
-function PlaceNote({ person: { location } }: { person: Person }) {
+function PlaceNote({ person: { location }, live }: { person: Person; live: boolean }) {
+  const updated = live ? 'sharing live' : `updated ${formatDaysAgo(location?.updatedDaysAgo ?? 0)}`;
+
   return (
     <p className="mt-4 flex gap-2.5 text-[0.9375rem] text-ink-soft">
       <Icon
@@ -109,7 +115,7 @@ function PlaceNote({ person: { location } }: { person: Person }) {
         className="mt-0.5 size-5 shrink-0 text-violet-bright"
       />
       {location
-        ? `Somewhere within ${SPOT_ACCURACY_KM} km of this spot, updated ${formatDaysAgo(location.updatedDaysAgo)}`
+        ? `Somewhere within ${SPOT_ACCURACY_KM} km of this spot, ${updated}`
         : 'Not on the map at the moment'}
     </p>
   );

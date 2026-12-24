@@ -10,9 +10,10 @@ const OPTIONS: ReadonlyArray<{ value: Visibility; label: string }> = [
 ];
 
 const NOTES: Record<Visibility, string> = {
-  public: 'Anyone on Vibely can find you in search, and see your spot while you share it.',
+  public:
+    'Anyone on Vibely can find you, see when you are online, and your spot while you share it.',
   friends: "Friend lists don't exist yet, so for now nobody can see you or find you.",
-  hidden: 'Nobody can see you on the map or find you in search.',
+  hidden: 'Nobody can find you, see your spot or see when you are online.',
 };
 
 interface AudienceChoiceProps {

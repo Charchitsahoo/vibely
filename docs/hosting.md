@@ -33,6 +33,15 @@ Last checked: 24 December 2026. Free plans change, so check the linked sources a
 - **A matching redirect URI.** `APP_URL` followed by `/api/auth/google/callback` has to be added to the Google OAuth client.
 - **Database access from the host.** Atlas only accepts connections from addresses on its IP access list. Hosts without a fixed address need a broader entry, which makes a strong password and a user with limited rights more important.
 
+## What real-time updates need from hosting
+
+- **A server that keeps running.** Presence and live locations need open connections. Hosts that start a function for each request are not suitable for the API.
+- **WebSockets, all the way through.** The host of the API and everything in front of it have to pass on WebSockets under `/api/socket`. Render mentions them for its [free plan][render-free]. Whether Vercel's external rewrites do has not been verified. If they do not, Socket.IO falls back to long polling, which needs more requests, or the API can serve the web app itself.
+- **One instance.** Who is online is only known to the process that holds the connections. Free plans run a single instance, which fits.
+- **Sleep and cold starts.** A free Render service sleeps after 15 minutes without traffic. Everyone then appears offline, and the next visitor waits about a minute while the app shows that it is connecting. Vibely does not send artificial traffic to prevent this. While someone has it open, their connection keeps the service awake, which counts towards the monthly hours.
+- **Restarts.** Hosts can restart free services at any time. The web app reconnects by itself, and presence is rebuilt from the new connections.
+- **Limits.** Each open tab uses one connection. The database allows 100 operations per second, which is why only new spots are written, and presence never is.
+
 ## Map tiles
 
 By default, the map shows the standard tiles of the OpenStreetMap Foundation. They need no account and cost nothing, but the [tile usage policy][osm-tiles] sets conditions, which the web app follows:

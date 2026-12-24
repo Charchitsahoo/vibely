@@ -1,3 +1,4 @@
+import { usePresence } from '../../hooks/usePresence';
 import type { Person } from '../../types/person';
 import { Icon } from '../ui/Icon';
 import { Skeleton } from '../ui/Skeleton';
@@ -9,6 +10,9 @@ interface PersonRowProps {
 }
 
 export function PersonRow({ person, onSelect }: PersonRowProps) {
+  const isLive = usePresence(person.id) === 'live';
+  const place = isLive ? 'Sharing live' : 'On the map';
+
   return (
     <button
       type="button"
@@ -21,9 +25,12 @@ export function PersonRow({ person, onSelect }: PersonRowProps) {
         <span className="block truncate text-sm text-ink-mute">@{person.username}</span>
       </span>
       {person.location && (
-        <span className="pr-1 text-violet-bright" title="On the map">
+        <span
+          className="flex items-center gap-1 pr-1 text-sm font-semibold text-violet-bright"
+          title={place}
+        >
           <Icon name="pin" className="size-5" />
-          <span className="sr-only">On the map</span>
+          {isLive ? 'Live' : <span className="sr-only">{place}</span>}
         </span>
       )}
     </button>

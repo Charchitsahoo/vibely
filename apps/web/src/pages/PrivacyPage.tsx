@@ -12,11 +12,11 @@ const TOPICS: ReadonlyArray<{ title: string; text: ReactNode }> = [
   },
   {
     title: 'Your location',
-    text: 'Sharing is off until you turn it on, and your browser asks for permission first. We then save a spot up to 2 km away from you, not your exact position. It only changes when you update it, and it is erased as soon as you stop sharing.',
+    text: 'Sharing is off until you turn it on, and your browser asks for permission first. We then save a spot up to 2 km away from you, not your exact position. While Vibely is open, that spot follows you. When you close Vibely, the last spot stays, and it is erased as soon as you stop sharing.',
   },
   {
     title: 'Who can see you',
-    text: 'Nobody, until you choose otherwise in the settings. If you let everyone see you, people who are signed in can find your name, photo and bio, and see your spot while you share it. Your email address is never shown to anyone else.',
+    text: 'Nobody, until you choose otherwise in the settings. If you let everyone see you, people who are signed in can find your name, photo and bio, see when you are online, and see your spot while you share it. Your email address is never shown to anyone else.',
   },
   {
     title: 'The map',

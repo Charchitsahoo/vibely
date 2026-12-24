@@ -1,10 +1,14 @@
 import { NavLink } from 'react-router';
 import { cn } from '../../utils/cn';
 import { Icon } from '../ui/Icon';
+import { useSocket } from '../../hooks/useSocket';
+import { ConnectionStatus } from './ConnectionStatus';
 import { BOTTOM_ITEMS } from './navigation';
 
 /** Main navigation on phones and tablets, within reach of a thumb. */
 export function BottomNav({ className }: { className?: string }) {
+  const { state } = useSocket();
+
   return (
     <nav
       aria-label="Main"
@@ -13,6 +17,10 @@ export function BottomNav({ className }: { className?: string }) {
         className,
       )}
     >
+      {/* There is only room for this when something is wrong. */}
+      {(state === 'reconnecting' || state === 'disconnected') && (
+        <ConnectionStatus className="absolute inset-x-0 bottom-full h-9 justify-center border-t border-white/8 bg-night" />
+      )}
       <ul className="mx-auto grid h-(--spacing-bottom-nav) max-w-md grid-cols-4">
         {BOTTOM_ITEMS.map(({ to, label, icon }) => (
           <li key={to}>

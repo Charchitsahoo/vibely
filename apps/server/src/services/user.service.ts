@@ -1,11 +1,15 @@
 import { randomInt } from 'node:crypto';
 import { DuplicateError } from '../repositories/run-query.ts';
-import type { UserChanges, UserRepository } from '../repositories/user.repository.ts';
+import type {
+  UserChanges as AccountChanges,
+  UserRepository,
+} from '../repositories/user.repository.ts';
 import { DISPLAY_NAME_MAX_LENGTH, type ProfileChanges, type User } from '../types/user.ts';
 import { HttpError } from '../utils/http-error.ts';
 import { hasVisibleText, toSingleLine } from '../utils/text.ts';
 import type { GoogleProfile } from './google.service.ts';
 import { SignInError } from './sign-in-error.ts';
+import type { UserChanges } from './user-changes.ts';
 
 const USERNAME_ATTEMPTS = 6;
 
@@ -31,7 +35,7 @@ function suggestDisplayName(name: string): string {
 
 export type UserService = ReturnType<typeof createUserService>;
 
-export function createUserService(users: UserRepository) {
+export function createUserService(users: UserRepository, accountChanges: UserChanges) {
   async function createAccount(profile: GoogleProfile): Promise<User> {
     for (let attempt = 0; attempt < USERNAME_ATTEMPTS; attempt += 1) {
       try {
@@ -59,7 +63,7 @@ export function createUserService(users: UserRepository) {
 
   /** Copies changes made at Google. Details edited in Vibely are left alone. */
   async function refreshAccount(user: User, profile: GoogleProfile): Promise<User> {
-    const changes: UserChanges = {};
+    const changes: AccountChanges = {};
     if (profile.picture !== user.avatar) changes.avatar = profile.picture;
     if (profile.email !== user.email) changes.email = profile.email;
     if (Object.keys(changes).length === 0) return user;
@@ -82,9 +86,11 @@ export function createUserService(users: UserRepository) {
 
     async updateProfile(userId: string, changes: ProfileChanges): Promise<User> {
       try {
-        const user = await users.update(userId, changes);
-        if (!user) throw new HttpError(404, 'This account no longer exists');
-        return user;
+        return await accountChanges.apply(userId, async () => {
+          const user = await users.update(userId, changes);
+          if (!user) throw new HttpError(404, 'This account no longer exists');
+          return user;
+        });
       } catch (error) {
         if (error instanceof DuplicateError && error.field === 'username') {
           throw new HttpError(409, 'That username is taken', {

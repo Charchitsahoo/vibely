@@ -1,5 +1,6 @@
 import type { ReactNode } from 'react';
 import { useAccount } from '../../hooks/useAuth';
+import type { Tracking } from '../../hooks/useLiveLocation';
 import { useLocationSharing } from '../../hooks/useLocationSharing';
 import type { Account, Visibility } from '../../types/account';
 import { cn } from '../../utils/cn';
@@ -12,7 +13,16 @@ interface Status {
   visible: boolean;
 }
 
-function getStatus({ locationSharing, location }: Account, audience: Visibility): Status {
+const TRACKING_NOTES: Record<Exclude<Tracking, 'off'>, string> = {
+  live: 'It follows this device while Vibely is open.',
+  searching: "This device can't find its position at the moment.",
+};
+
+function getStatus(
+  { locationSharing, location }: Account,
+  audience: Visibility,
+  tracking: Tracking,
+): Status {
   if (!locationSharing) {
     return {
       title: "You're not on the map",
@@ -27,7 +37,10 @@ function getStatus({ locationSharing, location }: Account, audience: Visibility)
       visible: false,
     };
   }
-  const updated = `Updated ${formatDaysAgo(getDaysSince(location.updatedAt))}.`;
+  const updated =
+    tracking === 'off'
+      ? `Updated ${formatDaysAgo(getDaysSince(location.updatedAt))}.`
+      : TRACKING_NOTES[tracking];
   switch (audience) {
     case 'public':
       return {
@@ -52,8 +65,8 @@ function getStatus({ locationSharing, location }: Account, audience: Visibility)
 
 /** Says in one glance whether other people can see where someone is. */
 export function LocationStatus({ children }: { children?: ReactNode }) {
-  const { audience } = useLocationSharing();
-  const { title, text, visible } = getStatus(useAccount(), audience);
+  const { audience, tracking } = useLocationSharing();
+  const { title, text, visible } = getStatus(useAccount(), audience, tracking);
 
   return (
     <div className="flex gap-3.5">

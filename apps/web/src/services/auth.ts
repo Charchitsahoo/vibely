@@ -18,7 +18,7 @@ export async function checkApi(): Promise<void> {
   await callApi('/health');
 }
 
-export async function fetchAccount(signal: AbortSignal): Promise<Account> {
+export async function fetchAccount(signal?: AbortSignal): Promise<Account> {
   const { user } = await callApi<{ user: Account }>('/auth/me', { signal });
   return user;
 }

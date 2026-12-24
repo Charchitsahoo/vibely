@@ -1,5 +1,7 @@
 import type { AddressInfo } from 'node:net';
 import { type AppOptions, createApp } from '../app.ts';
+import { type RealtimeOptions, startRealtime } from '../realtime/index.ts';
+import { createServices } from '../services/index.ts';
 import type { GoogleAuth, GoogleProfile } from '../services/google.service.ts';
 import { createMemoryRepositories } from './memory-repositories.ts';
 
@@ -19,9 +21,13 @@ interface RequestOptions {
 }
 
 /** Runs the API on a free port with in-memory storage and a scripted Google. */
-export async function startTestApp(overrides: Partial<AppOptions> = {}) {
+export async function startTestApp(
+  overrides: Partial<AppOptions> = {},
+  realtimeOverrides: Partial<RealtimeOptions> = {},
+) {
   const appUrl = overrides.appUrl ?? APP_URL;
   const memory = createMemoryRepositories();
+  const services = createServices(memory);
   const database = { ready: true };
   const script = { profile: maya as GoogleProfile | Error, calls: 0 };
 
@@ -39,13 +45,18 @@ export async function startTestApp(overrides: Partial<AppOptions> = {}) {
     corsOrigins: [appUrl],
     google,
     isDatabaseReady: () => database.ready,
-    peopleRepository: memory.peopleRepository,
-    sessionRepository: memory.sessionRepository,
+    services,
     trustedProxies: 0,
-    userRepository: memory.userRepository,
     ...overrides,
   });
   const server = app.listen(0);
+  const realtime = startRealtime(server, {
+    appUrl,
+    isDatabaseReady: () => database.ready,
+    services,
+    trustedProxies: 0,
+    ...realtimeOverrides,
+  });
   await new Promise((resolve) => server.once('listening', resolve));
   const baseUrl = `http://localhost:${(server.address() as AddressInfo).port}`;
 
@@ -93,9 +104,11 @@ export async function startTestApp(overrides: Partial<AppOptions> = {}) {
   return {
     ...memory,
     baseUrl,
-    close: () => server.close(),
+    close: () => realtime.close(),
     database,
     openBrowser,
+    /** The server's side of every open connection. */
+    realtimeSockets: () => realtime.sockets.values(),
     script,
   };
 }

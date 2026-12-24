@@ -10,16 +10,17 @@ The project is in early development, and features are added one phase at a time,
 - Signing in with Google, with sessions that are kept in secure cookies
 - A dashboard built around an interactive map of the people who share their location
 - Search, suggestions and profile previews
-- Optional location sharing, with a choice of who can see it
+- Seeing who is online, with markers that move without reloading the page
+- Optional live location sharing, with a choice of who can see it
 - An editable profile
 
-Presence, live updates and the social features follow in later phases. Until then, nobody is shown as online, and changes appear when the map is loaded again.
+The social features follow in later phases.
 
 ## Location and privacy
 
-Location sharing is off for new accounts, and the browser is only asked for a position after someone turns it on. The exact position is never stored: the API keeps a spot in the same 1.5 km square instead, at most 2 km away. Turning sharing off deletes the spot.
+Location sharing is off for new accounts, and the browser is only asked for a position after someone turns it on. The exact position is never stored: the API keeps a spot in the same 1.5 km square instead, at most 2 km away. While Vibely is open, the spot follows the device; after closing it, the last spot stays but is no longer shown as live. Turning sharing off deletes the spot.
 
-Other people only see those who chose to be visible to everyone, on the map, in search and in suggestions, and never see email addresses. Until the friends feature exists, choosing "Friends" hides a person from everyone. The API enforces these rules, whatever the web app sends. The [API documentation](docs/api.md#location-privacy) has the details.
+Other people only see those who chose to be visible to everyone, on the map, in search, in suggestions and as online, and never see email addresses. Until the friends feature exists, choosing "Friends" hides a person from everyone. The API enforces these rules, whatever the web app sends. The [API documentation](docs/api.md#location-privacy) has the details.
 
 ## Technology
 
@@ -28,6 +29,7 @@ Other people only see those who chose to be visible to everyone, on the map, in 
 | Web     | React, React Router, Vite, TypeScript, Tailwind CSS, Framer Motion |
 | Map     | Leaflet, React-Leaflet, OpenStreetMap tiles                        |
 | API     | Node.js, Express, TypeScript, Zod                                  |
+| Live    | Socket.IO                                                          |
 | Data    | MongoDB Atlas, Mongoose                                            |
 | Sign-in | Google OAuth 2.0 and OpenID Connect                                |
 | Tooling | npm workspaces, ESLint, Prettier, node:test                        |
@@ -43,11 +45,11 @@ vibely/
 │   │       ├── assets/       Illustrations imported by components
 │   │       ├── components/   UI components, grouped by area
 │   │       ├── config/       Map settings
-│   │       ├── context/      Session and location sharing state shared by all pages
+│   │       ├── context/      Session, connection and location state shared by all pages
 │   │       ├── data/         Content of the landing page preview
 │   │       ├── hooks/        Shared React hooks
 │   │       ├── pages/        Top-level screens
-│   │       ├── services/     API client and browser location
+│   │       ├── services/     API client, real-time connection and browser location
 │   │       ├── styles/       Design tokens, base styles and animations
 │   │       ├── types/        Shared type definitions
 │   │       └── utils/        Helper functions
@@ -57,6 +59,7 @@ vibely/
 │           ├── controllers/  Request handlers
 │           ├── middleware/   Express middleware
 │           ├── models/       Mongoose schemas
+│           ├── realtime/     Socket.IO connections, presence and live locations
 │           ├── repositories/ Database access
 │           ├── routes/       Route definitions
 │           ├── services/     Business logic
@@ -149,16 +152,16 @@ The endpoint responds with:
 
 Run these from the repository root.
 
-| Command                                         | Purpose                                                         |
-| ----------------------------------------------- | --------------------------------------------------------------- |
-| `npm run dev`                                   | Start the web app and the API in watch mode                     |
-| `npm run build`                                 | Create production builds of both applications                   |
-| `npm run typecheck`                             | Check types in both applications                                |
-| `npm test`                                      | Run the API tests, without a database or a Google account       |
-| `npm run test:database --workspace apps/server` | Check the configured MongoDB database, using separate test data |
-| `npm run lint`                                  | Run ESLint                                                      |
-| `npm run format`                                | Format the code with Prettier                                   |
-| `npm run format:check`                          | Check formatting without changing files                         |
+| Command                                         | Purpose                                                          |
+| ----------------------------------------------- | ---------------------------------------------------------------- |
+| `npm run dev`                                   | Start the web app and the API in watch mode                      |
+| `npm run build`                                 | Create production builds of both applications                    |
+| `npm run typecheck`                             | Check types in both applications                                 |
+| `npm test`                                      | Run all unit and API tests, without a database or Google account |
+| `npm run test:database --workspace apps/server` | Check the configured MongoDB database, using separate test data  |
+| `npm run lint`                                  | Run ESLint                                                       |
+| `npm run format`                                | Format the code with Prettier                                    |
+| `npm run format:check`                          | Check formatting without changing files                          |
 
 After a build, `npm start --workspace apps/server` runs the compiled API and `npm run preview --workspace apps/web` serves the compiled web app at the same address as during development.
 
@@ -168,7 +171,7 @@ After a build, `npm start --workspace apps/server` runs the compiled API and `np
 - [x] Phase 2: Landing page and design system
 - [x] Phase 3: Google authentication and profiles
 - [x] Phase 4: Dashboard and social map
-- [ ] Phase 5: Real-time presence and location
+- [x] Phase 5: Real-time presence and location
 - [ ] Phase 6: Avatar interactions and virtual gifts
 - [ ] Phase 7: Chat, friends and notifications
 - [ ] Phase 8: Event processing with Apache Kafka
@@ -178,7 +181,7 @@ After a build, `npm start --workspace apps/server` runs the compiled API and `np
 ## Documentation
 
 - [Setting up sign-in](docs/account-setup.md): creating the free MongoDB Atlas database and the Google OAuth client
-- [API](docs/api.md): endpoints, sessions and security
+- [API](docs/api.md): endpoints, real-time events, sessions and security
 - [Hosting options](docs/hosting.md): free-tier limits and inactivity policies of the services under consideration, and the map tile providers
 
 ## Third-party software

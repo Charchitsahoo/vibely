@@ -3,6 +3,7 @@ import { beforeEach, test } from 'node:test';
 import { createMemoryRepositories } from '../testing/memory-repositories.ts';
 import { maya } from '../testing/test-app.ts';
 import { USERNAME_PATTERN } from '../types/user.ts';
+import { createUserChanges } from './user-changes.ts';
 import { createUserService, suggestUsername, type UserService } from './user.service.ts';
 
 let memory: ReturnType<typeof createMemoryRepositories>;
@@ -10,7 +11,7 @@ let service: UserService;
 
 beforeEach(() => {
   memory = createMemoryRepositories();
-  service = createUserService(memory.userRepository);
+  service = createUserService(memory.userRepository, createUserChanges(memory.userRepository));
 });
 
 test('suggested usernames are valid for any name', () => {
