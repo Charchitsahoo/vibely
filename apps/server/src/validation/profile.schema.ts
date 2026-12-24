@@ -1,10 +1,5 @@
 import { z } from 'zod';
-import {
-  BIO_MAX_LENGTH,
-  DISPLAY_NAME_MAX_LENGTH,
-  USERNAME_PATTERN,
-  VISIBILITIES,
-} from '../types/user.ts';
+import { BIO_MAX_LENGTH, DISPLAY_NAME_MAX_LENGTH, USERNAME_PATTERN } from '../types/user.ts';
 import { hasVisibleText, toSingleLine } from '../utils/text.ts';
 
 const RESERVED_USERNAMES = new Set(['admin', 'administrator', 'moderator', 'support', 'vibely']);
@@ -35,7 +30,5 @@ export const profileChangesSchema = z
     bio: singleLine.pipe(
       z.string().max(BIO_MAX_LENGTH, `The bio can have up to ${BIO_MAX_LENGTH} characters`),
     ),
-    locationSharing: z.boolean('Choose on or off'),
-    visibility: z.enum(VISIBILITIES, 'Choose who can see your location'),
   })
   .partial();

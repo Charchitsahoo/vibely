@@ -1,5 +1,5 @@
 import { createContext } from 'react';
-import type { Account, EditableProfile } from '../types/account';
+import type { Account } from '../types/account';
 
 export type Session =
   | { status: 'signed-in'; user: Account }
@@ -14,7 +14,10 @@ export interface AuthContextValue {
   /** Asks the API again after a failed check. */
   retry: () => void;
   signOut: () => Promise<void>;
-  saveProfile: (changes: Partial<EditableProfile>) => Promise<Account>;
+  /** Passes on the result of a request, and notices when it shows that the session ended. */
+  authorize: <T>(request: Promise<T>) => Promise<T>;
+  /** Shows the account that a request returns after changing it. */
+  updateAccount: (request: Promise<Account>) => Promise<Account>;
 }
 
 export const AuthContext = createContext<AuthContextValue | null>(null);

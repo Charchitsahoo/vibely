@@ -32,6 +32,9 @@ describe('User', () => {
     assert.equal(user.status, 'offline');
     assert.equal(user.locationSharing, false);
     assert.equal(user.visibility, 'friends');
+    // An empty point instead of nothing would break the geospatial index.
+    assert.equal(user.get('location'), undefined);
+    assert.equal(user.get('locationUpdatedAt'), undefined);
   });
 
   test('requires the details that identify an account', async () => {
@@ -64,6 +67,11 @@ describe('User', () => {
       .filter(([, options]) => options.unique)
       .map(([fields]) => Object.keys(fields)[0]);
     assert.deepEqual(unique.sort(), ['email', 'googleId', 'username']);
+  });
+
+  test('has a geospatial index for the map', () => {
+    const fields = UserModel.schema.indexes().map(([field]) => field);
+    assert.ok(fields.some((field) => field.location === '2dsphere'));
   });
 });
 

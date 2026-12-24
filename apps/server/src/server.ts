@@ -1,6 +1,7 @@
 import { createApp } from './app.ts';
 import { connectDatabase, disconnectDatabase, isDatabaseReady } from './config/database.ts';
 import { loadEnv } from './config/env.ts';
+import { mongoPeopleRepository } from './repositories/people.repository.ts';
 import { mongoSessionRepository } from './repositories/session.repository.ts';
 import { mongoUserRepository } from './repositories/user.repository.ts';
 import { createGoogleAuth } from './services/google.service.ts';
@@ -19,6 +20,7 @@ const app = createApp({
   corsOrigins: env.corsOrigins,
   google,
   isDatabaseReady,
+  peopleRepository: mongoPeopleRepository,
   sessionRepository: mongoSessionRepository,
   trustedProxies: env.trustedProxies,
   userRepository: mongoUserRepository,

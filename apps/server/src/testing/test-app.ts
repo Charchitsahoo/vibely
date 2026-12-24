@@ -39,6 +39,7 @@ export async function startTestApp(overrides: Partial<AppOptions> = {}) {
     corsOrigins: [appUrl],
     google,
     isDatabaseReady: () => database.ready,
+    peopleRepository: memory.peopleRepository,
     sessionRepository: memory.sessionRepository,
     trustedProxies: 0,
     userRepository: memory.userRepository,
@@ -103,7 +104,11 @@ export interface ApiBody {
   status: string;
   message?: string;
   errors?: Record<string, string>;
-  data?: { user: Record<string, unknown> };
+  data?: {
+    user: Record<string, unknown>;
+    people?: Array<Record<string, unknown>>;
+    hasMore?: boolean;
+  };
 }
 
 export async function readBody(response: Response): Promise<ApiBody> {

@@ -8,15 +8,25 @@ The project is in early development, and features are added one phase at a time,
 
 - A landing page with an interactive preview of the map
 - Signing in with Google, with sessions that are kept in secure cookies
-- A dashboard and an editable profile, including the location preferences the map will use
+- A dashboard built around an interactive map of the people who share their location
+- Search, suggestions and profile previews
+- Optional location sharing, with a choice of who can see it
+- An editable profile
 
-The map itself does not exist yet, and no location is collected.
+Presence, live updates and the social features follow in later phases. Until then, nobody is shown as online, and changes appear when the map is loaded again.
+
+## Location and privacy
+
+Location sharing is off for new accounts, and the browser is only asked for a position after someone turns it on. The exact position is never stored: the API keeps a spot in the same 1.5 km square instead, at most 2 km away. Turning sharing off deletes the spot.
+
+Other people only see those who chose to be visible to everyone, on the map, in search and in suggestions, and never see email addresses. Until the friends feature exists, choosing "Friends" hides a person from everyone. The API enforces these rules, whatever the web app sends. The [API documentation](docs/api.md#location-privacy) has the details.
 
 ## Technology
 
 | Area    | Stack                                                              |
 | ------- | ------------------------------------------------------------------ |
 | Web     | React, React Router, Vite, TypeScript, Tailwind CSS, Framer Motion |
+| Map     | Leaflet, React-Leaflet, OpenStreetMap tiles                        |
 | API     | Node.js, Express, TypeScript, Zod                                  |
 | Data    | MongoDB Atlas, Mongoose                                            |
 | Sign-in | Google OAuth 2.0 and OpenID Connect                                |
@@ -32,11 +42,12 @@ vibely/
 │   │   └── src/
 │   │       ├── assets/       Illustrations imported by components
 │   │       ├── components/   UI components, grouped by area
-│   │       ├── context/      Session state shared by all pages
+│   │       ├── config/       Map settings
+│   │       ├── context/      Session and location sharing state shared by all pages
 │   │       ├── data/         Content of the landing page preview
 │   │       ├── hooks/        Shared React hooks
 │   │       ├── pages/        Top-level screens
-│   │       ├── services/     API client
+│   │       ├── services/     API client and browser location
 │   │       ├── styles/       Design tokens, base styles and animations
 │   │       ├── types/        Shared type definitions
 │   │       └── utils/        Helper functions
@@ -84,17 +95,21 @@ Create a local `.env` file from the template:
 Copy-Item .env.example .env
 ```
 
-| Variable               | Description                                                     | Default                 |
-| ---------------------- | --------------------------------------------------------------- | ----------------------- |
-| `PORT`                 | Port the API listens on                                         | `5000`                  |
-| `APP_URL`              | Address people open in their browser                            | `http://localhost:5173` |
-| `TRUSTED_PROXIES`      | Number of reverse proxies in front of the API                   | `0`                     |
-| `CORS_ORIGIN`          | Other origins allowed to read public responses, comma-separated | `http://localhost:5173` |
-| `MONGODB_URI`          | MongoDB connection string                                       | None                    |
-| `GOOGLE_CLIENT_ID`     | ID of the Google OAuth client                                   | None                    |
-| `GOOGLE_CLIENT_SECRET` | Secret of the Google OAuth client                               | None                    |
+| Variable                    | Description                                                     | Default                    |
+| --------------------------- | --------------------------------------------------------------- | -------------------------- |
+| `PORT`                      | Port the API listens on                                         | `5000`                     |
+| `APP_URL`                   | Address people open in their browser                            | `http://localhost:5173`    |
+| `TRUSTED_PROXIES`           | Number of reverse proxies in front of the API                   | `0`                        |
+| `CORS_ORIGIN`               | Other origins allowed to read public responses, comma-separated | `http://localhost:5173`    |
+| `MONGODB_URI`               | MongoDB connection string                                       | None                       |
+| `GOOGLE_CLIENT_ID`          | ID of the Google OAuth client                                   | None                       |
+| `GOOGLE_CLIENT_SECRET`      | Secret of the Google OAuth client                               | None                       |
+| `VITE_MAP_TILE_URL`         | Address of the map images, with `{z}`, `{x}` and `{y}`          | OpenStreetMap tiles        |
+| `VITE_MAP_TILE_ATTRIBUTION` | Credit shown on the map, as HTML                                | OpenStreetMap contributors |
 
-The app starts without the last three, but signing in is turned off until they are set. [Setting up sign-in](docs/account-setup.md) explains how to get them for free.
+The app starts without `MONGODB_URI`, `GOOGLE_CLIENT_ID` and `GOOGLE_CLIENT_SECRET`, but signing in is turned off until they are set. [Setting up sign-in](docs/account-setup.md) explains how to get them for free.
+
+The two map variables are optional and are read when the web app starts or is built. [Map tiles](docs/hosting.md#map-tiles) lists free alternatives and their conditions.
 
 `.env` is ignored by Git and must never be committed.
 
@@ -152,7 +167,7 @@ After a build, `npm start --workspace apps/server` runs the compiled API and `np
 - [x] Phase 1: Project foundation
 - [x] Phase 2: Landing page and design system
 - [x] Phase 3: Google authentication and profiles
-- [ ] Phase 4: Dashboard and social map
+- [x] Phase 4: Dashboard and social map
 - [ ] Phase 5: Real-time presence and location
 - [ ] Phase 6: Avatar interactions and virtual gifts
 - [ ] Phase 7: Chat, friends and notifications
@@ -164,4 +179,10 @@ After a build, `npm start --workspace apps/server` runs the compiled API and `np
 
 - [Setting up sign-in](docs/account-setup.md): creating the free MongoDB Atlas database and the Google OAuth client
 - [API](docs/api.md): endpoints, sessions and security
-- [Hosting options](docs/hosting.md): free-tier limits and inactivity policies of the services under consideration
+- [Hosting options](docs/hosting.md): free-tier limits and inactivity policies of the services under consideration, and the map tile providers
+
+## Third-party software
+
+Map data © [OpenStreetMap contributors](https://www.openstreetmap.org/copyright), available under the Open Database License. The map shows this credit at all times, as the [tile usage policy](https://operations.osmfoundation.org/policies/tiles/) requires.
+
+React-Leaflet is published under the Hippocratic License 2.1, which asks for its licence to be included with every copy. A production build of the web app contains `licenses.txt`, which lists every bundled package with its licence, and the terms page links to it.

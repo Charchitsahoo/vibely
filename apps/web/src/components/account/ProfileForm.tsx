@@ -1,38 +1,24 @@
-import { type SubmitEvent, useEffect, useId, useRef, useState } from 'react';
+import { type SubmitEvent, useEffect, useRef, useState } from 'react';
 import { useAuth } from '../../hooks/useAuth';
-import { ApiError } from '../../services/api';
-import type { Account, EditableProfile, Visibility } from '../../types/account';
+import { toApiError } from '../../services/api';
+import { updateProfile } from '../../services/auth';
+import type { Account, EditableProfile } from '../../types/account';
 import { cn } from '../../utils/cn';
 import { Button } from '../ui/Button';
-import { ChoiceGroup } from '../ui/ChoiceGroup';
 import { Field } from '../ui/Field';
 import { Notice } from '../ui/Notice';
 import { Spinner } from '../ui/Spinner';
-import { Switch } from '../ui/Switch';
 
 const DISPLAY_NAME_MAX_LENGTH = 40;
 const USERNAME_MAX_LENGTH = 20;
 const BIO_MAX_LENGTH = 160;
 
-const VISIBILITY_OPTIONS: ReadonlyArray<{ value: Visibility; label: string }> = [
-  { value: 'public', label: 'Everyone' },
-  { value: 'friends', label: 'Friends' },
-  { value: 'hidden', label: 'Nobody' },
-];
-
-/** Describes what the location settings will mean on the map. */
-const AUDIENCE_NOTES: Record<Visibility, string> = {
-  public: 'Everyone will see you on the map.',
-  friends: 'Only friends will see you on the map.',
-  hidden: 'Nobody will see you on the map.',
-};
-
 type Result =
   { kind: 'saved' } | { kind: 'problem'; message: string; fields: Record<string, string> };
 
 function getEditable(user: Account): EditableProfile {
-  const { username, displayName, bio, locationSharing, visibility } = user;
-  return { username, displayName, bio, locationSharing, visibility };
+  const { username, displayName, bio } = user;
+  return { username, displayName, bio };
 }
 
 /** Only the values that differ from the saved account. */
@@ -43,7 +29,7 @@ function getChanges(draft: EditableProfile, user: Account): Partial<EditableProf
 }
 
 export function ProfileForm({ user }: { user: Account }) {
-  const { saveProfile } = useAuth();
+  const { updateAccount } = useAuth();
   const [draft, setDraft] = useState(() => getEditable(user));
   const [saving, setSaving] = useState(false);
   const [result, setResult] = useState<Result | null>(null);
@@ -71,11 +57,10 @@ export function ProfileForm({ user }: { user: Account }) {
 
     setSaving(true);
     try {
-      setDraft(getEditable(await saveProfile(changes)));
+      setDraft(getEditable(await updateAccount(updateProfile(changes))));
       setResult({ kind: 'saved' });
     } catch (error) {
-      const { message, fields } =
-        error instanceof ApiError ? error : new ApiError(0, 'Something went wrong. Try again.');
+      const { message, fields } = toApiError(error);
       setResult({ kind: 'problem', message, fields });
     } finally {
       setSaving(false);
@@ -145,8 +130,6 @@ export function ProfileForm({ user }: { user: Account }) {
         </Field>
       </div>
 
-      <LocationSettings draft={draft} onEdit={edit} />
-
       <div className="mt-10 flex flex-wrap items-center gap-3">
         <Button type="submit" size="lg" disabled={!hasChanges || saving}>
           {saving && <Spinner />}
@@ -170,52 +153,5 @@ export function ProfileForm({ user }: { user: Account }) {
         {result?.kind === 'problem' && <Notice tone="problem">{result.message}</Notice>}
       </div>
     </form>
-  );
-}
-
-interface LocationSettingsProps {
-  draft: EditableProfile;
-  onEdit: (change: Partial<EditableProfile>) => void;
-}
-
-function LocationSettings({ draft, onEdit }: LocationSettingsProps) {
-  const id = useId();
-
-  return (
-    <section
-      aria-labelledby={`${id}-title`}
-      className="mt-10 rounded-tile bg-surface p-6 shadow-tile sm:p-7"
-    >
-      <h2 id={`${id}-title`} className="text-heading">
-        Location
-      </h2>
-      <p className="mt-2 max-w-xl text-ink-soft">
-        Vibely doesn't collect your location yet. These choices will apply once the map opens.
-      </p>
-      <div className="mt-6 flex items-center justify-between gap-6">
-        <div>
-          <p id={`${id}-sharing`} className="font-semibold">
-            Share my location
-          </p>
-          <p id={`${id}-sharing-note`} className="text-ink-soft">
-            {draft.locationSharing ? AUDIENCE_NOTES[draft.visibility] : "You won't be on the map."}
-          </p>
-        </div>
-        <Switch
-          checked={draft.locationSharing}
-          onChange={(locationSharing) => onEdit({ locationSharing })}
-          labelledBy={`${id}-sharing`}
-          describedBy={`${id}-sharing-note`}
-        />
-      </div>
-      <div className="mt-7">
-        <ChoiceGroup
-          legend="Who can see it when it's on"
-          options={VISIBILITY_OPTIONS}
-          value={draft.visibility}
-          onChange={(visibility) => onEdit({ visibility })}
-        />
-      </div>
-    </section>
   );
 }

@@ -1,7 +1,7 @@
 import { type ReactNode, useCallback, useEffect, useMemo, useState } from 'react';
 import { ApiError } from '../services/api';
-import { endSession, fetchAccount, getAccountHint, updateProfile } from '../services/auth';
-import type { EditableProfile } from '../types/account';
+import { endSession, fetchAccount, getAccountHint } from '../services/auth';
+import type { Account } from '../types/account';
 import { AuthContext, type AuthContextValue, type Session } from './auth-context';
 
 const CHECKING: Session = { status: 'checking', user: null };
@@ -57,20 +57,27 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     window.location.replace('/');
   }, []);
 
-  const saveProfile = useCallback(async (changes: Partial<EditableProfile>) => {
+  const authorize = useCallback(async <T,>(request: Promise<T>) => {
     try {
-      const user = await updateProfile(changes);
-      setSession({ status: 'signed-in', user });
-      return user;
+      return await request;
     } catch (error) {
       if (isExpired(error)) setSession(EXPIRED);
       throw error;
     }
   }, []);
 
+  const updateAccount = useCallback(
+    async (request: Promise<Account>) => {
+      const user = await authorize(request);
+      setSession({ status: 'signed-in', user });
+      return user;
+    },
+    [authorize],
+  );
+
   const value = useMemo<AuthContextValue>(
-    () => ({ session, retry, signOut, saveProfile }),
-    [session, retry, signOut, saveProfile],
+    () => ({ session, retry, signOut, authorize, updateAccount }),
+    [session, retry, signOut, authorize, updateAccount],
   );
 
   return <AuthContext value={value}>{children}</AuthContext>;

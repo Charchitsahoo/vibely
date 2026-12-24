@@ -1,10 +1,19 @@
 import { randomBytes } from 'node:crypto';
+import type { PeopleRepository } from '../repositories/people.repository.ts';
 import { DuplicateError } from '../repositories/run-query.ts';
 import type { Session, SessionRepository } from '../repositories/session.repository.ts';
 import type { UserRepository } from '../repositories/user.repository.ts';
-import type { User } from '../types/user.ts';
+import type { Person, User } from '../types/user.ts';
+import { escapeForRegExp } from '../utils/text.ts';
+import { getDistanceKm } from './distance.ts';
 
 const UNIQUE_FIELDS = ['googleId', 'email', 'username'] as const;
+
+function toPerson(user: User): Person {
+  const { id, username, displayName, avatar, bio, locationSharing } = user;
+  const location = locationSharing ? structuredClone(user.location) : null;
+  return { id, username, displayName, avatar, bio, location };
+}
 
 /** Stand-ins for the MongoDB repositories that keep everything in memory. */
 export function createMemoryRepositories() {
@@ -19,6 +28,15 @@ export function createMemoryRepositories() {
         }
       }
     }
+  }
+
+  function change(id: string, changes: Partial<User>): User | null {
+    const current = users.get(id);
+    if (!current) return null;
+    const user = { ...current, ...changes, updatedAt: new Date() };
+    assertUnique(user);
+    users.set(id, user);
+    return structuredClone(user);
   }
 
   const userRepository: UserRepository = {
@@ -36,6 +54,7 @@ export function createMemoryRepositories() {
         status: 'offline',
         locationSharing: false,
         visibility: 'friends',
+        location: null,
         createdAt: now,
         updatedAt: now,
       };
@@ -44,13 +63,58 @@ export function createMemoryRepositories() {
       return structuredClone(user);
     },
 
-    async update(id, changes) {
-      const current = users.get(id);
-      if (!current) return null;
-      const user = { ...current, ...changes, updatedAt: new Date() };
-      assertUnique(user);
-      users.set(id, user);
-      return structuredClone(user);
+    update: async (id, changes) => change(id, changes),
+
+    updateSharing: async (id, changes) =>
+      change(id, { ...changes, ...(changes.locationSharing === false && { location: null }) }),
+
+    async saveLocation(id, spot) {
+      if (!users.get(id)?.locationSharing) return null;
+      return change(id, { location: { ...spot, updatedAt: new Date() } });
+    },
+  };
+
+  function getPublicUsers(): User[] {
+    return [...users.values()].filter((user) => user.visibility === 'public');
+  }
+
+  function getVisibleUsers(viewerId: string): User[] {
+    return getPublicUsers().filter((user) => user.id !== viewerId);
+  }
+
+  const peopleRepository: PeopleRepository = {
+    async findById(_viewerId, id) {
+      const user = getPublicUsers().find((candidate) => candidate.id === id);
+      return user ? toPerson(user) : null;
+    },
+
+    async findOnMap(viewerId, { area, updatedAfter }, limit) {
+      const getTime = (person: Person) => person.location?.updatedAt.getTime() ?? 0;
+      return getVisibleUsers(viewerId)
+        .map(toPerson)
+        .filter(({ location }) => {
+          if (!location) return false;
+          if (updatedAfter && location.updatedAt < updatedAfter) return false;
+          return !area || getDistanceKm(area, location) <= area.radiusKm;
+        })
+        .sort((a, b) => getTime(b) - getTime(a))
+        .slice(0, limit);
+    },
+
+    async search(viewerId, text, limit) {
+      const start = escapeForRegExp(text);
+      const username = new RegExp(`^${start}`, 'iu');
+      const word = new RegExp(`(^|[^\\p{L}\\p{M}\\p{N}])${start}`, 'iu');
+      const find = (field: 'username' | 'displayName', pattern: RegExp) =>
+        getVisibleUsers(viewerId)
+          .filter((user) => pattern.test(user[field]))
+          .sort((a, b) => (a[field] < b[field] ? -1 : 1));
+      const found = new Set([...find('username', username), ...find('displayName', word)]);
+      return [...found].slice(0, limit).map(toPerson);
+    },
+
+    async findNewest(viewerId, limit) {
+      return getVisibleUsers(viewerId).reverse().slice(0, limit).map(toPerson);
     },
   };
 
@@ -64,5 +128,5 @@ export function createMemoryRepositories() {
     },
   };
 
-  return { userRepository, sessionRepository, users, sessions };
+  return { peopleRepository, userRepository, sessionRepository, users, sessions };
 }

@@ -33,6 +33,21 @@ Last checked: 24 December 2026. Free plans change, so check the linked sources a
 - **A matching redirect URI.** `APP_URL` followed by `/api/auth/google/callback` has to be added to the Google OAuth client.
 - **Database access from the host.** Atlas only accepts connections from addresses on its IP access list. Hosts without a fixed address need a broader entry, which makes a strong password and a user with limited rights more important.
 
+## Map tiles
+
+By default, the map shows the standard tiles of the OpenStreetMap Foundation. They need no account and cost nothing, but the [tile usage policy][osm-tiles] sets conditions, which the web app follows:
+
+- The credit "© OpenStreetMap contributors" stays visible on the map and links to the copyright page.
+- Tiles are requested with the site's address as the referrer and are cached by the browser as the tile server allows. Nothing is downloaded in advance or in bulk.
+- While the map moves, it loads tiles less often, which halves the requests of a long flight across the map.
+
+Availability is not guaranteed and heavy use can be blocked, so these tiles are not meant for a busy public site. Another provider can be set without code changes, with `VITE_MAP_TILE_URL` and `VITE_MAP_TILE_ATTRIBUTION` in `.env`, followed by a new build of the web app. The credit has to follow that provider's terms.
+
+| Provider                | Free plan                                               | Conditions                                                                                                                                            |
+| ----------------------- | ------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------- |
+| [CARTO basemaps][carto] | Light and dark styles, up to 5 million requests a month | Non-commercial use only. Since 25 September 2026, a free API key is required, which is sent by email. Credit: "© OpenStreetMap contributors, © CARTO" |
+| [Stadia Maps][stadia]   | 200,000 credits a month                                 | Non-commercial use only                                                                                                                               |
+
 ## Kafka
 
 Kafka is introduced in Phase 8, with KafkaJS as the planned client, under these constraints:
@@ -64,3 +79,5 @@ Mocked tests and tests against a real broker are kept apart and labelled as such
 [aiven-kafka]: https://aiven.io/docs/products/kafka/free-tier/kafka-free-tier
 [cloudinary]: https://cloudinary.com/documentation/billing_and_plans
 [osm-tiles]: https://operations.osmfoundation.org/policies/tiles/
+[carto]: https://docs.carto.com/faqs/carto-basemaps
+[stadia]: https://stadiamaps.com/pricing/

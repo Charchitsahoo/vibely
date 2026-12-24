@@ -8,15 +8,33 @@ const TOPICS: ReadonlyArray<{ title: string; text: ReactNode }> = [
   },
   {
     title: 'What we store',
-    text: 'The details above, plus what you add yourself: your username, display name, bio and location preferences. While you are signed in, we also keep a record of your session. It is removed when you sign out, or after 30 days.',
+    text: 'The details above, plus what you add yourself: your username, display name, bio and location settings. While you are signed in, we also keep a record of your session. It is removed when you log out, or after 30 days.',
   },
   {
     title: 'Your location',
-    text: 'We do not collect it. The map is not open yet. When it opens, location sharing stays off until you turn it on.',
+    text: 'Sharing is off until you turn it on, and your browser asks for permission first. We then save a spot up to 2 km away from you, not your exact position. It only changes when you update it, and it is erased as soon as you stop sharing.',
   },
   {
     title: 'Who can see you',
-    text: 'Right now, only you can see your profile. Your email address will never be part of what other people see.',
+    text: 'Nobody, until you choose otherwise in the settings. If you let everyone see you, people who are signed in can find your name, photo and bio, and see your spot while you share it. Your email address is never shown to anyone else.',
+  },
+  {
+    title: 'The map',
+    text: (
+      <>
+        The map images come from{' '}
+        <a
+          href="https://www.openstreetmap.org/copyright"
+          target="_blank"
+          rel="noopener"
+          className="text-violet-soft underline underline-offset-4 hover:text-ink"
+        >
+          OpenStreetMap
+        </a>
+        . Your browser loads them directly from there, so OpenStreetMap receives your IP address and
+        the part of the map you look at, but nothing about your account.
+      </>
+    ),
   },
   {
     title: 'Cookies',

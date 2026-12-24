@@ -2,9 +2,12 @@ import tailwindcss from '@tailwindcss/vite';
 import react from '@vitejs/plugin-react';
 import { defineConfig, loadEnv } from 'vite';
 
+// The web app and the API share the .env file at the repository root. Vite only passes on
+// values that start with VITE_, so nothing else in there can end up in the browser.
+const ENV_DIR = '../..';
+
 export default defineConfig(({ mode }) => {
-  // The API reads its port from the same .env file at the repository root.
-  const { PORT = '5000' } = loadEnv(mode, '../..', 'PORT');
+  const { PORT = '5000' } = loadEnv(mode, ENV_DIR, 'PORT');
 
   const server = {
     port: 5173,
@@ -17,8 +20,11 @@ export default defineConfig(({ mode }) => {
   };
 
   return {
+    envDir: ENV_DIR,
     plugins: [react(), tailwindcss()],
     server,
     preview: server,
+    // The terms page links to this list of everything the web app includes.
+    build: { license: { fileName: 'licenses.txt' } },
   };
 });

@@ -65,6 +65,7 @@ describe('signing in', () => {
     const { data } = await readBody(await browser.send('GET', '/api/auth/me'));
     assert.equal(data?.user.locationSharing, false);
     assert.equal(data?.user.visibility, 'friends');
+    assert.equal(data?.user.location, null);
   });
 
   test('never sends the Google ID or internal fields to the browser', async () => {
@@ -79,6 +80,7 @@ describe('signing in', () => {
       'displayName',
       'email',
       'id',
+      'location',
       'locationSharing',
       'username',
       'visibility',
@@ -297,8 +299,6 @@ describe('PATCH /api/users/profile', () => {
         username: ' Maya_Maps ',
         displayName: '  Maya   R. ',
         bio: 'Dumplings\nfirst.',
-        locationSharing: true,
-        visibility: 'hidden',
       },
     });
 
@@ -307,8 +307,6 @@ describe('PATCH /api/users/profile', () => {
     assert.equal(data?.user.username, 'maya_maps');
     assert.equal(data?.user.displayName, 'Maya R.');
     assert.equal(data?.user.bio, 'Dumplings first.');
-    assert.equal(data?.user.locationSharing, true);
-    assert.equal(data?.user.visibility, 'hidden');
   });
 
   test('refuses to change the Google ID, email or any unknown field', async () => {
@@ -330,8 +328,6 @@ describe('PATCH /api/users/profile', () => {
       username: '1',
       displayName: '   ',
       bio: 'x'.repeat(161),
-      locationSharing: 'yes',
-      visibility: 'everyone',
     });
 
     assert.equal(response.status, 400);
@@ -339,8 +335,6 @@ describe('PATCH /api/users/profile', () => {
       username: 'Use 3 to 20 letters, numbers or underscores, starting with a letter',
       displayName: 'Enter a display name',
       bio: 'The bio can have up to 160 characters',
-      locationSharing: 'Choose on or off',
-      visibility: 'Choose who can see your location',
     });
   });
 

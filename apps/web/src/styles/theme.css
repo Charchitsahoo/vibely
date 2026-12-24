@@ -47,6 +47,8 @@
   --container-page: 78rem;
   --spacing-gutter: clamp(1.25rem, 4vw, 3rem);
   --spacing-section: clamp(5.5rem, 3.5rem + 7vw, 10rem);
+  --spacing-sidebar: 15.5rem;
+  --spacing-bottom-nav: 4rem;
 
   /* Shape and depth */
   --radius-field: 0.875rem;
@@ -62,6 +64,7 @@
   --animate-bob: bob 6s ease-in-out infinite;
   --animate-ping-soft: ping-soft 3s var(--ease-soft) infinite;
   --animate-typing: typing 1.2s ease-in-out infinite;
+  --animate-pop: pop 0.5s var(--ease-bounce) backwards;
 
   @keyframes bob {
     50% {
@@ -81,6 +84,12 @@
     }
   }
 
+  @keyframes pop {
+    from {
+      transform: scale(0);
+    }
+  }
+
   @keyframes typing {
     0%,
     60%,
@@ -92,5 +101,12 @@
       transform: translateY(-4px);
       opacity: 1;
     }
+  }
+}
+
+/* Enough room for a panel next to the map: on large screens, and on phones held sideways. */
+@custom-variant beside {
+  @media (width >= 64rem) or ((orientation: landscape) and (height < 32rem)) {
+    @slot;
   }
 }

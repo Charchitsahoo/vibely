@@ -9,7 +9,7 @@ export function ProfilePage() {
 
   return (
     <div className="grid gap-x-20 gap-y-10 lg:grid-cols-[20rem_1fr] xl:grid-cols-[24rem_1fr]">
-      <div className="lg:sticky lg:top-32 lg:self-start">
+      <div className="lg:sticky lg:top-14 lg:self-start">
         <h1 className="text-title">Your profile</h1>
         <div className="mt-8 flex items-center gap-5 lg:block">
           <AccountAvatar user={user} className="w-20 lg:w-32" />

@@ -1,6 +1,13 @@
-import { isValidObjectId } from 'mongoose';
-import { UserModel } from '../models/user.model.ts';
-import type { NewUser, ProfileChanges, User } from '../types/user.ts';
+import { isValidObjectId, type UpdateQuery } from 'mongoose';
+import { type UserFields, UserModel } from '../models/user.model.ts';
+import type {
+  ApproximateLocation,
+  Coordinates,
+  NewUser,
+  ProfileChanges,
+  SharingChanges,
+  User,
+} from '../types/user.ts';
 import { runQuery } from './run-query.ts';
 
 export type UserChanges = ProfileChanges & Partial<Pick<User, 'email' | 'avatar'>>;
@@ -12,9 +19,22 @@ export interface UserRepository {
   create(user: NewUser): Promise<User>;
   /** Rejects with a DuplicateError if the email or username is taken. */
   update(id: string, changes: UserChanges): Promise<User | null>;
+  /** Turning location sharing off also deletes the stored location. */
+  updateSharing(id: string, changes: SharingChanges): Promise<User | null>;
+  /** Stores a location while sharing is on. Returns null when it is off. */
+  saveLocation(id: string, spot: Coordinates): Promise<User | null>;
 }
 
 type UserDocument = InstanceType<typeof UserModel>;
+
+export function toLocation({
+  location,
+  locationUpdatedAt,
+}: Pick<UserFields, 'location' | 'locationUpdatedAt'>): ApproximateLocation | null {
+  if (!location || !locationUpdatedAt) return null;
+  const [longitude, latitude] = location.coordinates;
+  return { latitude, longitude, updatedAt: locationUpdatedAt };
+}
 
 function toUser(document: UserDocument): User {
   return {
@@ -28,9 +48,22 @@ function toUser(document: UserDocument): User {
     status: document.status,
     locationSharing: document.locationSharing,
     visibility: document.visibility,
+    location: toLocation(document),
     createdAt: document.createdAt,
     updatedAt: document.updatedAt,
   };
+}
+
+async function change(
+  id: string,
+  update: UpdateQuery<UserFields>,
+  condition: { locationSharing?: boolean } = {},
+): Promise<User | null> {
+  const options = { returnDocument: 'after', runValidators: true } as const;
+  const document = await runQuery(() =>
+    UserModel.findOneAndUpdate({ _id: id, ...condition }, update, options),
+  );
+  return document && toUser(document);
 }
 
 export const mongoUserRepository: UserRepository = {
@@ -49,11 +82,25 @@ export const mongoUserRepository: UserRepository = {
     return toUser(await runQuery(() => UserModel.create(user)));
   },
 
-  async update(id, changes) {
-    const options = { returnDocument: 'after', runValidators: true } as const;
-    const document = await runQuery(() =>
-      UserModel.findByIdAndUpdate(id, { $set: changes }, options),
-    );
-    return document && toUser(document);
-  },
+  update: (id, changes) => change(id, { $set: changes }),
+
+  updateSharing: (id, changes) =>
+    change(id, {
+      $set: changes,
+      ...(changes.locationSharing === false && { $unset: { location: 1, locationUpdatedAt: 1 } }),
+    }),
+
+  saveLocation: (id, { latitude, longitude }) =>
+    change(
+      id,
+      {
+        $set: {
+          location: { type: 'Point', coordinates: [longitude, latitude] },
+          locationUpdatedAt: new Date(),
+        },
+      },
+      // Part of the query, so a late request cannot store a location after sharing has
+      // been turned off.
+      { locationSharing: true },
+    ),
 };

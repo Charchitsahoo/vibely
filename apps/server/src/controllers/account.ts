@@ -14,6 +14,7 @@ export function toAccount(user: User) {
     bio: user.bio,
     locationSharing: user.locationSharing,
     visibility: user.visibility,
+    location: user.location,
     createdAt: user.createdAt,
   };
 }

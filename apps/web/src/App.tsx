@@ -8,20 +8,24 @@ import { AuthProvider } from './context/AuthProvider';
 import { LandingPage } from './pages/LandingPage';
 
 // The landing page is the usual first stop. Everything else loads when it is needed.
-const AppLayout = lazy(async () => ({
-  default: (await import('./components/layout/AppLayout')).AppLayout,
+const AppShell = lazy(async () => ({
+  default: (await import('./components/layout/AppShell')).AppShell,
 }));
-const DashboardPage = lazy(async () => ({
-  default: (await import('./pages/DashboardPage')).DashboardPage,
-}));
+const MapPage = lazy(async () => ({ default: (await import('./pages/MapPage')).MapPage }));
 const NotFoundPage = lazy(async () => ({
   default: (await import('./pages/NotFoundPage')).NotFoundPage,
+}));
+const PageFrame = lazy(async () => ({
+  default: (await import('./components/layout/PageFrame')).PageFrame,
 }));
 const PrivacyPage = lazy(async () => ({
   default: (await import('./pages/PrivacyPage')).PrivacyPage,
 }));
 const ProfilePage = lazy(async () => ({
   default: (await import('./pages/ProfilePage')).ProfilePage,
+}));
+const SettingsPage = lazy(async () => ({
+  default: (await import('./pages/SettingsPage')).SettingsPage,
 }));
 const SignInPage = lazy(async () => ({
   default: (await import('./pages/SignInPage')).SignInPage,
@@ -42,9 +46,16 @@ export function App() {
                 <Route path="privacy" element={<PrivacyPage />} />
                 <Route path="terms" element={<TermsPage />} />
                 <Route element={<RequireAuth />}>
-                  <Route element={<AppLayout />}>
-                    <Route path="dashboard" element={<DashboardPage />} />
-                    <Route path="profile" element={<ProfilePage />} />
+                  <Route element={<AppShell />}>
+                    {/* Both show the same map, which stays open when moving between them. */}
+                    <Route element={<MapPage />}>
+                      <Route path="dashboard" element={null} />
+                      <Route path="explore" element={null} />
+                    </Route>
+                    <Route element={<PageFrame />}>
+                      <Route path="profile" element={<ProfilePage />} />
+                      <Route path="settings" element={<SettingsPage />} />
+                    </Route>
                   </Route>
                 </Route>
                 <Route path="*" element={<NotFoundPage />} />

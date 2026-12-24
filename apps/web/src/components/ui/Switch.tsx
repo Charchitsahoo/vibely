@@ -18,7 +18,8 @@ export function Switch({ checked, onChange, labelledBy, describedBy }: SwitchPro
       aria-describedby={describedBy}
       onClick={() => onChange(!checked)}
       className={cn(
-        'relative h-8 w-14 shrink-0 rounded-full transition-colors duration-300',
+        // The invisible edge makes it easier to hit with a finger.
+        'relative h-8 w-14 shrink-0 rounded-full transition-colors duration-300 before:absolute before:-inset-1.5',
         checked ? 'bg-violet' : 'bg-surface-high',
       )}
     >

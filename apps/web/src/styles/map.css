@@ -1,0 +1,17 @@
+/* In a layer, so that Tailwind's utilities can style what is inside a marker. */
+@import 'leaflet/dist/leaflet.css' layer(components);
+
+@layer components {
+  /* A faint grid shows where the map is while its images are loading. */
+  .social-map {
+    background: var(--color-surface)
+      repeating-conic-gradient(rgb(255 255 255 / 0.025) 0 25%, transparent 0 50%) 0 0 / 8rem 8rem;
+    font: inherit;
+    /* Unlike "hidden", this keeps browsers from scrolling to a marker that gets the focus. */
+    overflow: clip;
+  }
+
+  .social-map:focus-visible {
+    outline-offset: -4px;
+  }
+}
