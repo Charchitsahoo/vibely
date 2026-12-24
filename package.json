@@ -12,7 +12,7 @@
     "apps/*"
   ],
   "engines": {
-    "node": ">=22.18.0"
+    "node": ">=22.22.0"
   },
   "scripts": {
     "dev": "concurrently --kill-others --names web,server --prefix-colors magenta,blue \"npm:dev:web\" \"npm:dev:server\"",

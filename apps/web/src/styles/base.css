@@ -1,0 +1,43 @@
+@layer base {
+  html {
+    color-scheme: dark;
+    /* Keeps anchored sections clear of the sticky header. */
+    scroll-padding-top: 5rem;
+  }
+
+  @media (prefers-reduced-motion: no-preference) {
+    html {
+      scroll-behavior: smooth;
+    }
+  }
+
+  body {
+    @apply bg-night font-sans text-ink antialiased;
+  }
+
+  h1,
+  h2,
+  h3 {
+    @apply font-display font-bold text-balance;
+  }
+
+  p,
+  dd {
+    @apply text-pretty;
+  }
+
+  button:not(:disabled),
+  [role='button']:not(:disabled) {
+    cursor: pointer;
+  }
+
+  :focus-visible {
+    outline: 2px solid var(--color-azure-soft);
+    outline-offset: 3px;
+  }
+
+  ::selection {
+    background: var(--color-violet);
+    color: var(--color-white);
+  }
+}

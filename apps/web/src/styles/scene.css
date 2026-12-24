@@ -1,0 +1,91 @@
+/*
+ * The hero city is larger than its frame. On small screens it sits below the
+ * headline; from the lg breakpoint it fills the hero and fades out behind the text.
+ */
+.hero-scene {
+  mask-image: linear-gradient(to bottom, transparent, black 11%, black 80%, transparent);
+}
+.hero-scene-stage {
+  width: 47rem;
+  top: 50%;
+  left: 50%;
+  translate: -67% -46%;
+  transform-origin: 68% 50%;
+}
+
+@media (width >= 40rem) {
+  .hero-scene-stage {
+    width: 68rem;
+    translate: -66% -46%;
+  }
+}
+
+@media (width >= 64rem) {
+  .hero-scene {
+    mask-image:
+      linear-gradient(to right, transparent 26%, rgb(0 0 0 / 0.35) 42%, black 60%),
+      linear-gradient(to top, transparent, black 24%);
+    mask-composite: intersect;
+  }
+  .hero-scene-stage {
+    top: 50%;
+    right: -9.5rem;
+    left: auto;
+    width: auto;
+    height: 108%;
+    translate: 0 -46%;
+  }
+}
+
+@media (width >= 80rem) {
+  .hero-scene-stage {
+    right: -7rem;
+    height: 118%;
+    translate: 0 -42.5%;
+  }
+}
+
+/*
+ * The preview map is larger than its frame and slides so that the point at
+ * --map-x / --map-y sits at the focus position, without ever showing its edges.
+ */
+.map-stage {
+  --focus-x: 50cqw;
+  --focus-y: 34cqh;
+}
+.map-stage-layer {
+  width: max(135cqw, 180cqh);
+  aspect-ratio: 16 / 11;
+  translate: clamp(100cqw - 100%, var(--focus-x) - var(--map-x), 0px)
+    clamp(100cqh - 100%, var(--focus-y) - var(--map-y), 0px);
+  transition: translate 1s var(--ease-soft);
+}
+
+@media (width >= 64rem) {
+  .map-stage {
+    --focus-x: 36cqw;
+    --focus-y: 54cqh;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .map-stage-layer {
+    transition: none;
+  }
+}
+
+/* The closing scene sizes the planet from the avatars, so angles work at any width. */
+.small-world {
+  --friend: min(17.5vw, 2.5rem + 8vw, 9.5rem);
+  --radius: calc(var(--friend) * 6.2);
+  height: calc(var(--friend) * 2.6);
+}
+.small-world-planet {
+  top: calc(var(--friend) * 1.62);
+  width: calc(var(--radius) * 2);
+  height: calc(var(--radius) * 2);
+}
+.small-world-friend {
+  bottom: calc(var(--radius) - var(--friend) * 0.05);
+  width: var(--friend);
+}

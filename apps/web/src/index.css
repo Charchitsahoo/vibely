@@ -1,16 +1,8 @@
 /* Tailwind's Preflight layer provides the global CSS reset. */
 @import 'tailwindcss';
-
-@theme {
-  --color-night: #070814;
-}
-
-@layer base {
-  html {
-    color-scheme: dark;
-  }
-
-  body {
-    @apply bg-night text-slate-100 antialiased;
-  }
-}
+@import '@fontsource-variable/figtree';
+@import '@fontsource-variable/parkinsans';
+@import './styles/theme.css';
+@import './styles/base.css';
+@import './styles/character.css';
+@import './styles/scene.css';

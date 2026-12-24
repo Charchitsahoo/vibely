@@ -1,4 +1,5 @@
 import type { ErrorRequestHandler } from 'express';
+import { HttpError } from '../utils/http-error.ts';
 
 // Covers HttpError as well as errors raised by Express middleware such as the
 // JSON body parser, which carry their own 4xx status.
@@ -16,9 +17,11 @@ export const errorHandler: ErrorRequestHandler = (error, _req, res, next) => {
     return;
   }
 
-  const status = getClientErrorStatus(error);
+  // Messages of an HttpError are written for the client, whatever the status.
+  const status = error instanceof HttpError ? error.status : getClientErrorStatus(error);
   if (status !== undefined) {
-    res.status(status).json({ status: 'error', message: error.message });
+    const errors = error instanceof HttpError ? error.errors : undefined;
+    res.status(status).json({ status: 'error', message: error.message, errors });
     return;
   }
 

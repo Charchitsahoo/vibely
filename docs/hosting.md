@@ -1,18 +1,19 @@
 # Hosting options
 
-Vibely has to run at zero cost and remain recoverable after six months without use. This page records what each candidate service documents about its free plan. Nothing here has been set up yet; the final selection happens in the deployment phase.
+Vibely has to run at zero cost and remain recoverable after six months without use. This page records what each candidate service documents about its free plan. MongoDB Atlas and Google sign-in are already needed during development; [Setting up sign-in](account-setup.md) describes the steps. Everything else is selected in the deployment phase.
 
 Last checked: 24 December 2026. Free plans change, so check the linked sources again before relying on them.
 
-| Service                                     | Free plan                                                             | Card required?                  | Inactivity policy                                                                                      | Data retention                                                          | Risks                                                                                                        |
-| ------------------------------------------- | --------------------------------------------------------------------- | ------------------------------- | ------------------------------------------------------------------------------------------------------ | ----------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------ |
-| [Vercel Hobby][vercel-hobby] (web)          | Personal, non-commercial use                                          | Not mentioned in the Hobby docs | The [terms][vercel-terms] allow terminating accounts inactive for an undefined "extended period"       | The deployment behind the production alias is [kept][vercel-retention]  | Projects can be shut down without notice                                                                     |
-| [Render Free][render-free] (API)            | 750 instance hours per month; WebSocket traffic keeps a service awake | Not stated                      | Sleeps after 15 minutes and wakes on the next request in about a minute; no long-term policy stated    | Local files are lost on every restart, so nothing may be stored on disk | With a card on file, extra bandwidth is billed; without one, services are suspended until the next month     |
-| Render Free Postgres                        | 1 GB                                                                  | Not stated                      | Expires 30 days after creation                                                                         | Deleted after a 14-day grace period                                     | **Unsuitable**                                                                                               |
-| [MongoDB Atlas M0][atlas-limits] (database) | 0.5 GB, 500 connections                                               | Not checked                     | [Pauses][atlas-pause] after 30 days without connections, with an email 7 days before; resumed manually | No retention period is stated for paused clusters                       | Idle clusters may be deactivated; a cluster paused on an outdated MongoDB version cannot be resumed directly |
-| [Aiven Free Kafka][aiven-kafka]             | 5 topics, 250 KiB/s                                                   | No                              | Powers off when idle                                                                                   | Deleted when the plan ends                                              | **Unsuitable**: the free plan is retired on 16 January 2027                                                  |
-| [Cloudinary Free][cloudinary] (images)      | 25 credits per month                                                  | No                              | Not stated                                                                                             | Not stated                                                              | Policy for idle accounts is undocumented                                                                     |
-| [OpenStreetMap tiles][osm-tiles] (map)      | Best effort, no guarantee                                             | No account needed               | Not applicable                                                                                         | Not applicable                                                          | Access can be blocked; requires visible attribution, normal caching and no bulk downloads                    |
+| Service                                         | Free plan                                                                                                                                               | Card required?                                      | Inactivity policy                                                                                      | Data retention                                                                              | Risks                                                                                                        |
+| ----------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------- | ------------------------------------------------------------------------------------------------------ | ------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------ |
+| [Vercel Hobby][vercel-hobby] (web)              | Personal, non-commercial use                                                                                                                            | Not mentioned in the Hobby docs                     | The [terms][vercel-terms] allow terminating accounts inactive for an undefined "extended period"       | The deployment behind the production alias is [kept][vercel-retention]                      | Projects can be shut down without notice                                                                     |
+| [Render Free][render-free] (API)                | 750 instance hours per month; WebSocket traffic keeps a service awake                                                                                   | Not stated                                          | Sleeps after 15 minutes and wakes on the next request in about a minute; no long-term policy stated    | Local files are lost on every restart, so nothing may be stored on disk                     | With a card on file, extra bandwidth is billed; without one, services are suspended until the next month     |
+| Render Free Postgres                            | 1 GB                                                                                                                                                    | Not stated                                          | Expires 30 days after creation                                                                         | Deleted after a 14-day grace period                                                         | **Unsuitable**                                                                                               |
+| [MongoDB Atlas M0][atlas-limits] (database)     | [No time limit][atlas-free]; 0.5 GB, 500 connections, 100 operations per second, 10 GB of traffic in each direction per 7 days, one cluster per project | No, according to the [sign-up page][atlas-register] | [Pauses][atlas-pause] after 30 days without connections, with an email 7 days before; resumed manually | No retention period is stated for paused clusters                                           | Idle clusters may be deactivated; a cluster paused on an outdated MongoDB version cannot be resumed directly |
+| [Google OAuth client][google-clients] (sign-in) | No price is mentioned                                                                                                                                   | Not stated                                          | [Deleted][google-clients] after six months without use, with an email 30 days before                   | Restorable for about 30 days after deletion; accounts in Vibely do not depend on the client | The client has to be restored or created again after a long break                                            |
+| [Aiven Free Kafka][aiven-kafka]                 | 5 topics, 250 KiB/s                                                                                                                                     | No                                                  | Powers off when idle                                                                                   | Deleted when the plan ends                                                                  | **Unsuitable**: the free plan is retired on 16 January 2027                                                  |
+| [Cloudinary Free][cloudinary] (images)          | 25 credits per month                                                                                                                                    | No                                                  | Not stated                                                                                             | Not stated                                                                                  | Policy for idle accounts is undocumented                                                                     |
+| [OpenStreetMap tiles][osm-tiles] (map)          | Best effort, no guarantee                                                                                                                               | No account needed                                   | Not applicable                                                                                         | Not applicable                                                                              | Access can be blocked; requires visible attribution, normal caching and no bulk downloads                    |
 
 ## What this means for Vibely
 
@@ -20,24 +21,45 @@ Last checked: 24 December 2026. Free plans change, so check the linked sources a
 
 - Source code and deployment configuration stay in GitHub.
 - The database will pause after 30 idle days and has to be resumed by hand. Free clusters have no general backup feature, so regular exports with `mongodump` are needed. Exports contain personal data and must be stored privately, never in this repository.
+- A Google OAuth client that was deleted for inactivity can be replaced by a new one. Vibely recognises people by Google's permanent account number, so existing accounts keep working.
 - The API must not write anything important to the local disk.
 - No payment method should be added to Render, so that exceeding a limit suspends the service instead of creating a charge.
 
+## What sign-in needs from hosting
+
+- **One address for the web app and the API.** The browser has to reach the API under `/api` at the address of the web app, so that the session cookie belongs to the site people are visiting. Some browsers block cookies that belong to other sites. Either the web host forwards `/api`, which Vercel calls [external rewrites][vercel-rewrites] (its documentation does not say whether the Hobby plan limits them), or the API also serves the built web app.
+- **HTTPS.** With `NODE_ENV=production`, the API refuses to start unless `APP_URL` starts with `https://`.
+- **The correct number of proxies.** `TRUSTED_PROXIES` has to match the number of proxies in front of the API, or all visitors share one rate limit.
+- **A matching redirect URI.** `APP_URL` followed by `/api/auth/google/callback` has to be added to the Google OAuth client.
+- **Database access from the host.** Atlas only accepts connections from addresses on its IP access list. Hosts without a fixed address need a broader entry, which makes a strong password and a user with limited rights more important.
+
 ## Kafka
 
-Kafka is introduced in Phase 8 under these constraints:
+Kafka is introduced in Phase 8, with KafkaJS as the planned client, under these constraints:
 
-- **No Docker.** Development happens on a Windows 10 laptop with 8 GB of RAM, so Kafka has to run as a lightweight native installation or on a permanently free managed service that is compatible with Kafka.
-- **Always optional.** Sign-in, the map, chat, gifts and notifications must keep working when no broker is available, both locally and in production.
-- **Checked before selection.** A managed service needs a permanent free tier, no card requirement and an acceptable inactivity policy. Trials do not qualify.
+- **Managed service only.** The development environment stays free of Java and Docker, so no broker runs locally.
+- **Permanently free.** The service needs a free tier without a time limit, no card requirement and no risk of unexpected charges. Trials do not qualify.
+- **Checked before selection.** Usage limits, inactivity policy and data retention are verified in the provider's own documentation and added to the table above.
+- **Client vetted first.** KafkaJS is adopted only after checking its compatibility with the chosen service, its maintenance status and any known security issues. Its latest release, 2.2.4, dates from February 2023.
+- **Always optional.** Sign-in, the map, chat, gifts and notifications must keep working when no broker is configured or reachable, both locally and in production.
 
-If no option meets these constraints, the limitation and a proposed alternative are documented here before the architecture changes.
+No suitable service has been selected yet. If none exists when Phase 8 begins, the Kafka integration stays disabled by default until one becomes available, and the limitation is documented here. Kafka is not replaced with another technology without an explicit decision.
+
+### Testing without a broker
+
+Until a real broker is available, the tests cover event creation and validation, producer and consumer logic against a mocked client, error handling, and the application running with Kafka disabled.
+
+Mocked tests and tests against a real broker are kept apart and labelled as such. The integration is described as working only after it has been tested against a real broker.
 
 [vercel-hobby]: https://vercel.com/docs/plans/hobby
 [vercel-terms]: https://vercel.com/legal/terms
 [vercel-retention]: https://vercel.com/docs/deployment-retention
 [render-free]: https://render.com/docs/free
+[vercel-rewrites]: https://vercel.com/docs/routing/rewrites
 [atlas-limits]: https://www.mongodb.com/docs/atlas/reference/free-shared-limitations/
+[atlas-free]: https://www.mongodb.com/docs/atlas/tutorial/deploy-free-tier-cluster/
+[atlas-register]: https://www.mongodb.com/cloud/atlas/register
+[google-clients]: https://support.google.com/cloud/answer/15549257?hl=en
 [atlas-pause]: https://www.mongodb.com/docs/atlas/pause-terminate-cluster/
 [aiven-kafka]: https://aiven.io/docs/products/kafka/free-tier/kafka-free-tier
 [cloudinary]: https://cloudinary.com/documentation/billing_and_plans

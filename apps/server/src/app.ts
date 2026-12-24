@@ -1,18 +1,27 @@
+import cookieParser from 'cookie-parser';
 import cors from 'cors';
 import express, { type Express } from 'express';
-import { env } from './config/env.ts';
 import { errorHandler } from './middleware/error-handler.ts';
 import { notFound } from './middleware/not-found.ts';
-import { apiRouter } from './routes/index.ts';
+import { type ApiOptions, createApiRouter } from './routes/index.ts';
 
-export function createApp(): Express {
+export interface AppOptions extends ApiOptions {
+  corsOrigins: string[];
+  trustedProxies: number;
+}
+
+export function createApp(options: AppOptions): Express {
   const app = express();
 
   app.disable('x-powered-by');
-  app.use(cors({ origin: env.corsOrigins }));
+  app.set('trust proxy', options.trustedProxies || false);
+  // Other origins can read public responses, but never with someone's cookies. The web
+  // app reaches the API through its own address and does not depend on this.
+  app.use(cors({ origin: options.corsOrigins }));
   app.use(express.json());
+  app.use(cookieParser());
 
-  app.use('/api', apiRouter);
+  app.use('/api', createApiRouter(options));
 
   app.use(notFound);
   app.use(errorHandler);

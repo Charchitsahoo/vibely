@@ -1,0 +1,180 @@
+/*
+ * Poses and emotes for the Character component. Each pose also works as a still
+ * image, which is what people who prefer reduced motion see.
+ */
+.character [data-part] {
+  transition: transform 0.35s var(--ease-soft);
+}
+.character [data-part='arm-left'] {
+  transform-origin: 57px 122px;
+}
+.character [data-part='arm-right'] {
+  transform-origin: 103px 122px;
+}
+.character [data-part='head'] {
+  transform-origin: 80px 108px;
+}
+.character [data-part='upper'] {
+  transform-origin: 80px 172px;
+}
+.character [data-part='figure'],
+.character [data-part='shadow'] {
+  transform-origin: 80px 203px;
+}
+
+.character[data-emote='wave'] [data-part='arm-right'],
+.character:is([data-emote='celebrate'], [data-emote='jump']) [data-part='arm-right'] {
+  transform: rotate(-112deg);
+}
+.character:is([data-emote='celebrate'], [data-emote='jump']) [data-part='arm-left'] {
+  transform: rotate(112deg);
+}
+.character[data-emote='dance'] [data-part='arm-left'] {
+  transform: rotate(112deg);
+}
+.character[data-emote='dance'] [data-part='arm-right'] {
+  transform: rotate(-48deg);
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .character[data-emote='wave'] [data-part='arm-right'] {
+    animation: emote-wave 0.7s ease-in-out infinite alternate;
+  }
+  .character[data-emote='wave'] [data-part='head'] {
+    animation: emote-tilt 1.4s ease-in-out infinite;
+  }
+
+  .character[data-emote='dance'] [data-part='upper'] {
+    animation: emote-sway 0.9s ease-in-out infinite;
+  }
+  .character[data-emote='dance'] [data-part='figure'] {
+    animation: emote-bounce 0.45s ease-in-out infinite;
+  }
+  .character[data-emote='dance'] [data-part='arm-left'] {
+    animation: emote-groove-left 0.9s ease-in-out infinite;
+  }
+  .character[data-emote='dance'] [data-part='arm-right'] {
+    animation: emote-groove-right 0.9s ease-in-out infinite;
+  }
+
+  .character[data-emote='jump'] [data-part='figure'] {
+    animation: emote-jump 1s var(--ease-soft) infinite;
+  }
+  .character:is([data-emote='jump'], [data-emote='spin']) [data-part='shadow'] {
+    animation: emote-shadow 1s var(--ease-soft) infinite;
+  }
+
+  .character[data-emote='spin'] [data-part='figure'] {
+    animation: emote-spin 1s ease-in-out infinite;
+  }
+
+  .character[data-emote='laugh'] [data-part='upper'] {
+    animation: emote-bounce 0.28s ease-in-out infinite;
+  }
+  .character[data-emote='laugh'] [data-part='head'] {
+    animation: emote-tilt 0.9s ease-in-out infinite;
+  }
+
+  .character[data-emote='celebrate'] [data-part='figure'] {
+    animation: emote-jump 0.8s var(--ease-soft) infinite;
+  }
+  .character[data-emote='celebrate'] [data-part='arm-left'] {
+    animation: emote-cheer-left 0.4s ease-in-out infinite alternate;
+  }
+  .character[data-emote='celebrate'] [data-part='arm-right'] {
+    animation: emote-wave 0.4s ease-in-out infinite alternate;
+  }
+}
+
+@keyframes emote-wave {
+  from {
+    transform: rotate(-98deg);
+  }
+  to {
+    transform: rotate(-128deg);
+  }
+}
+@keyframes emote-cheer-left {
+  from {
+    transform: rotate(98deg);
+  }
+  to {
+    transform: rotate(128deg);
+  }
+}
+@keyframes emote-tilt {
+  0%,
+  100% {
+    transform: rotate(-3deg);
+  }
+  50% {
+    transform: rotate(4deg);
+  }
+}
+@keyframes emote-sway {
+  0%,
+  100% {
+    transform: rotate(-6deg);
+  }
+  50% {
+    transform: rotate(6deg);
+  }
+}
+@keyframes emote-bounce {
+  50% {
+    transform: translateY(-5px);
+  }
+}
+@keyframes emote-groove-left {
+  0%,
+  100% {
+    transform: rotate(118deg);
+  }
+  50% {
+    transform: rotate(38deg);
+  }
+}
+@keyframes emote-groove-right {
+  0%,
+  100% {
+    transform: rotate(-38deg);
+  }
+  50% {
+    transform: rotate(-118deg);
+  }
+}
+@keyframes emote-jump {
+  0%,
+  100% {
+    transform: scale(1.06, 0.93);
+  }
+  18% {
+    transform: scale(0.96, 1.05) translateY(-12px);
+  }
+  50% {
+    transform: translateY(-40px);
+  }
+  84% {
+    transform: scale(0.98, 1.03) translateY(-8px);
+  }
+}
+@keyframes emote-spin {
+  0%,
+  100% {
+    transform: scaleX(1);
+  }
+  25% {
+    transform: translateY(-14px) scaleX(0.08);
+  }
+  50% {
+    transform: translateY(-20px) scaleX(-1);
+  }
+  75% {
+    transform: translateY(-14px) scaleX(-0.08);
+  }
+}
+@keyframes emote-shadow {
+  50% {
+    transform: scale(0.66);
+  }
+}
