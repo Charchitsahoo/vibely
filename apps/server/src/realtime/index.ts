@@ -12,6 +12,7 @@ import {
 } from './broadcaster.ts';
 import { registerLocationEvents } from './location-events.ts';
 import { createPresence } from './presence.ts';
+import { forwardSocialEvents, registerTypingEvents } from './social-events.ts';
 import { createSocketServerOptions } from './socket-options.ts';
 
 export interface RealtimeOptions {
@@ -42,10 +43,16 @@ export function startRealtime(server: HttpServer, options: RealtimeOptions) {
     onLiveEnd: broadcaster.announceLocation,
   });
 
-  /** Looks someone up again, because their settings may have changed while connecting. */
+  /**
+   * Finds out who someone's friends are, and looks them up again, because their settings
+   * may have changed while connecting.
+   */
   async function introduce(socket: RealtimeSocket): Promise<void> {
     const { userId } = socket.data;
     try {
+      await presence.loadFriends(userId, () => services.friends.getViewer(userId));
+      broadcaster.welcome(socket);
+      if (presence.getUser(userId)) return;
       await services.userChanges.apply(userId, async (user) => {
         if (!presence.getUser(userId)) presence.update(user);
         return user;
@@ -86,11 +93,12 @@ export function startRealtime(server: HttpServer, options: RealtimeOptions) {
       minIntervalMs: minUpdateIntervalMs,
       presence,
     });
-    broadcaster.welcome(socket);
-    if (!presence.getUser(userId)) void introduce(socket);
+    registerTypingEvents(socket, io, presence);
+    void introduce(socket);
   });
 
   services.userChanges.onChange(broadcaster.announceChange);
+  forwardSocialEvents(services.socialEvents, { broadcaster, io, presence });
   services.sessions.onEnd((sessionId) => endSessions(({ data }) => data.sessionId === sessionId));
   const expiryCheck = setInterval(
     () => endSessions(({ data }) => data.expiresAt <= Date.now()),

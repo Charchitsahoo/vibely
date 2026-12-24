@@ -1,4 +1,6 @@
-import type { toLiveSummary } from '../controllers/person.ts';
+import type { toLiveSummary, toSummary } from '../controllers/person.ts';
+import type { toNotification } from '../controllers/social.controller.ts';
+import type { AvatarAction, Interaction, Message } from '../types/social.ts';
 import type { Coordinates, Visibility } from '../types/user.ts';
 
 /** Someone else, as shown on the map and in lists. */
@@ -33,6 +35,26 @@ export interface ServerToClientEvents {
   'location:disabled': () => void;
   /** For someone's own devices: the audience was changed on one of them. */
   'visibility:changed': (message: { visibility: Visibility }) => void;
+
+  /** Someone's avatar does something on the map. Also sent to their own devices. */
+  'avatar:action': (message: { id: string; action: AvatarAction }) => void;
+  /** A reaction or a gift, for the sender and the recipient. */
+  'interaction:new': (
+    message: Interaction & { from: ReturnType<typeof toSummary>; to: string },
+  ) => void;
+  /** Whether this person is a friend now, or null when only a request has changed. */
+  'friends:changed': (message: { id: string; friends: boolean | null }) => void;
+  /** For both people in the conversation. */
+  'message:new': (message: { message: Message }) => void;
+  /** For someone's own devices: the messages from this person have been read. */
+  'messages:read': (message: { id: string }) => void;
+  /** This friend is writing. */
+  'chat:typing': (message: { id: string }) => void;
+  'notification:new': (message: {
+    notification: ReturnType<typeof toNotification>;
+    unread: number;
+  }) => void;
+  'notifications:read': () => void;
 }
 
 /** Everything else a client sends is ignored. The arguments are checked before use. */
@@ -40,6 +62,8 @@ export interface ClientToServerEvents {
   'location:update': (position: unknown, reply?: (reply: LocationReply) => void) => void;
   /** This device no longer follows its position. The last spot stays on the map. */
   'location:pause': () => void;
+  /** Content: { to }, the ID of a friend. */
+  'chat:typing': (input: unknown) => void;
 }
 
 export interface SocketData {

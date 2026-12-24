@@ -1,6 +1,7 @@
 import { type RequestHandler, Router } from 'express';
 import { createAuthController } from '../controllers/auth.controller.ts';
 import { createPeopleController } from '../controllers/people.controller.ts';
+import { createSocialController } from '../controllers/social.controller.ts';
 import { createUserController } from '../controllers/user.controller.ts';
 import { createAccountLimit } from '../middleware/rate-limits.ts';
 import { createRequireAuth } from '../middleware/require-auth.ts';
@@ -11,6 +12,7 @@ import type { Services } from '../services/index.ts';
 import { createCookies } from '../utils/cookies.ts';
 import { createAuthRouter } from './auth.routes.ts';
 import { healthRouter } from './health.routes.ts';
+import { createSocialRouter } from './social.routes.ts';
 import { createUserRouter } from './user.routes.ts';
 
 export interface ApiOptions {
@@ -54,5 +56,6 @@ export function createApiRouter(options: ApiOptions): Router {
   router.use(createRequireTrustedOrigin(appUrl));
   router.use('/auth', createAuthRouter({ ...shared, controller: authController }));
   router.use('/users', createUserRouter({ ...shared, people, user }));
+  router.use(createSocialRouter({ ...shared, controller: createSocialController(services) }));
   return router;
 }

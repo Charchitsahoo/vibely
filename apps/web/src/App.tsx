@@ -12,6 +12,15 @@ const AppShell = lazy(async () => ({
   default: (await import('./components/layout/AppShell')).AppShell,
 }));
 const MapPage = lazy(async () => ({ default: (await import('./pages/MapPage')).MapPage }));
+const FriendsPage = lazy(async () => ({
+  default: (await import('./pages/FriendsPage')).FriendsPage,
+}));
+const MessagesPage = lazy(async () => ({
+  default: (await import('./pages/MessagesPage')).MessagesPage,
+}));
+const NotificationsPage = lazy(async () => ({
+  default: (await import('./pages/NotificationsPage')).NotificationsPage,
+}));
 const NotFoundPage = lazy(async () => ({
   default: (await import('./pages/NotFoundPage')).NotFoundPage,
 }));
@@ -52,7 +61,10 @@ export function App() {
                       <Route path="dashboard" element={null} />
                       <Route path="explore" element={null} />
                     </Route>
+                    <Route path="messages/:id?" element={<MessagesPage />} />
                     <Route element={<PageFrame />}>
+                      <Route path="friends" element={<FriendsPage />} />
+                      <Route path="notifications" element={<NotificationsPage />} />
                       <Route path="profile" element={<ProfilePage />} />
                       <Route path="settings" element={<SettingsPage />} />
                     </Route>

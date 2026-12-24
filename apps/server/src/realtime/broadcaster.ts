@@ -3,6 +3,7 @@ import { toLiveSummary } from '../controllers/person.ts';
 import { isSameSpot } from '../services/location.service.ts';
 import type { UserChange } from '../services/user-changes.ts';
 import { canSee } from '../services/visibility.ts';
+import type { AvatarAction } from '../types/social.ts';
 import type { User } from '../types/user.ts';
 import type { ClientToServerEvents, ServerToClientEvents, SocketData } from './events.ts';
 import type { Presence } from './presence.ts';
@@ -39,7 +40,18 @@ export function createBroadcaster(io: RealtimeServer, getPresence: () => Presenc
   function getViewers(person: User): string[] {
     return getPresence()
       .getConnectedIds()
-      .filter((viewerId) => canSee(viewerId, person));
+      .filter((viewerId) => canSee(getPresence().getViewer(viewerId), person));
+  }
+
+  function getOnlinePeople(viewerId: string) {
+    const viewer = getPresence().getViewer(viewerId);
+    const visible = getPresence()
+      .getOnlineUsers()
+      .filter((user) => canSee(viewer, user));
+    return {
+      people: visible.slice(0, ONLINE_LIMIT).map((user) => describe(user).person),
+      hasMore: visible.length > ONLINE_LIMIT,
+    };
   }
 
   function hasNewDetails({ before, after }: UserChange): boolean {
@@ -76,8 +88,9 @@ export function createBroadcaster(io: RealtimeServer, getPresence: () => Presenc
 
       const moved = !isSameSpot(before.location, after.location);
       for (const viewer of presence.getConnectedIds()) {
-        const saw = canSee(viewer, before);
-        if (canSee(viewer, after)) {
+        const viewerWithFriends = presence.getViewer(viewer);
+        const saw = canSee(viewerWithFriends, before);
+        if (canSee(viewerWithFriends, after)) {
           if (wasOnline && (!saw || hasNewDetails(change))) {
             send(viewer).emit('presence:online', describe(after));
           }
@@ -101,16 +114,23 @@ export function createBroadcaster(io: RealtimeServer, getPresence: () => Presenc
       }
     },
 
+    /** Only people who are on the map have an avatar that others can see. */
+    announceAction(user: User, action: AvatarAction): void {
+      const message = { id: user.id, action };
+      send(user.id).emit('avatar:action', message);
+      if (!user.location) return;
+      for (const viewer of getViewers(user)) send(viewer).emit('avatar:action', message);
+    },
+
     /** Tells a new connection who is online. */
     welcome(socket: RealtimeSocket): void {
-      const visible = getPresence()
-        .getOnlineUsers()
-        .filter((user) => canSee(socket.data.userId, user));
       socket.emit('connection:status', { status: 'ready' });
-      socket.emit('presence:update', {
-        people: visible.slice(0, ONLINE_LIMIT).map((user) => describe(user).person),
-        hasMore: visible.length > ONLINE_LIMIT,
-      });
+      socket.emit('presence:update', getOnlinePeople(socket.data.userId));
+    },
+
+    /** Replaces the list on all devices of someone who can see different people now. */
+    sendOnlinePeople(userId: string): void {
+      send(userId).emit('presence:update', getOnlinePeople(userId));
     },
   };
 }

@@ -1,13 +1,20 @@
 import assert from 'node:assert/strict';
 import { randomBytes } from 'node:crypto';
 import { test } from 'node:test';
+import type { FriendRepository } from '../repositories/friend.repository.ts';
+import type { MessageRepository } from '../repositories/message.repository.ts';
+import type { NotificationRepository } from '../repositories/notification.repository.ts';
 import type { PeopleRepository } from '../repositories/people.repository.ts';
 import { DuplicateError } from '../repositories/run-query.ts';
 import type { SessionRepository } from '../repositories/session.repository.ts';
 import type { UserRepository } from '../repositories/user.repository.ts';
+import type { Viewer } from '../types/social.ts';
 import type { Coordinates, NewUser, Person, User } from '../types/user.ts';
 
 interface Repositories {
+  friendRepository: FriendRepository;
+  messageRepository: MessageRepository;
+  notificationRepository: NotificationRepository;
   peopleRepository: PeopleRepository;
   userRepository: UserRepository;
   sessionRepository: SessionRepository;
@@ -25,6 +32,9 @@ function createNewUser(changes: Partial<NewUser> = {}): NewUser {
   };
 }
 
+const createId = () => randomBytes(12).toString('hex');
+const asStranger = (id: string): Viewer => ({ id, friendIds: new Set() });
+
 const oslo: Coordinates = { latitude: 59.91, longitude: 10.75 };
 
 /**
@@ -33,6 +43,7 @@ const oslo: Coordinates = { latitude: 59.91, longitude: 10.75 };
  */
 export function testRepositories(repositories: Repositories): void {
   const { peopleRepository, userRepository, sessionRepository } = repositories;
+  const { friendRepository, messageRepository, notificationRepository } = repositories;
 
   /** Someone who can be found, and is on the map if a spot is given. */
   async function createPerson(
@@ -69,8 +80,8 @@ export function testRepositories(repositories: Repositories): void {
     assert.equal(await userRepository.update(unknownId, { bio: 'x' }), null);
     assert.equal(await userRepository.updateSharing(unknownId, { visibility: 'public' }), null);
     assert.equal(await userRepository.saveLocation(unknownId, oslo), null);
-    assert.equal(await peopleRepository.findById(unknownId, unknownId), null);
-    assert.equal(await peopleRepository.findById(unknownId, 'not-an-id'), null);
+    assert.equal(await peopleRepository.findById(asStranger(unknownId), unknownId), null);
+    assert.equal(await peopleRepository.findById(asStranger(unknownId), 'not-an-id'), null);
   });
 
   test('changes only the given fields', async () => {
@@ -136,26 +147,58 @@ export function testRepositories(repositories: Repositories): void {
     const seen = await createPerson(spot, { displayName: name });
     for (const visibility of ['friends', 'hidden'] as const) {
       const unseen = await createPerson(spot, { displayName: name, visibility });
-      assert.equal(await peopleRepository.findById(viewer.id, unseen.id), null);
-      assert.equal(await peopleRepository.findById(unseen.id, unseen.id), null);
+      assert.equal(await peopleRepository.findById(asStranger(viewer.id), unseen.id), null);
+      assert.equal(await peopleRepository.findById(asStranger(unseen.id), unseen.id), null);
     }
 
     const { id, username, displayName, avatar, bio, location } = seen;
     const expected: Person = { id, username, displayName, avatar, bio, location };
     const area = { ...spot, radiusKm: 1 };
-    assert.deepEqual(await peopleRepository.findById(viewer.id, seen.id), expected);
-    assert.deepEqual(await peopleRepository.findOnMap(viewer.id, { area }, 10), [expected]);
-    assert.deepEqual(await peopleRepository.search(viewer.id, name, 10), [expected]);
-    assert.deepEqual(await peopleRepository.findNewest(viewer.id, 1), [expected]);
+    assert.deepEqual(await peopleRepository.findById(asStranger(viewer.id), seen.id), expected);
+    assert.deepEqual(await peopleRepository.findOnMap(asStranger(viewer.id), { area }, 10), [
+      expected,
+    ]);
+    assert.deepEqual(await peopleRepository.search(asStranger(viewer.id), name, 10), [expected]);
+    assert.deepEqual(await peopleRepository.findNewest(asStranger(viewer.id), 1), [expected]);
+  });
+
+  test('shows people who are visible to friends only to their friends', async () => {
+    const spot = { latitude: 41.4, longitude: 2.2 };
+    const viewer = await createPerson(spot);
+    const [friend, hidden] = await Promise.all([
+      createPerson(spot, { visibility: 'friends' }),
+      createPerson(spot, { visibility: 'hidden' }),
+    ]);
+    const asFriend = { id: viewer.id, friendIds: new Set([friend.id, hidden.id]) };
+    const area = { ...spot, radiusKm: 1 };
+    const getIds = (people: Person[]) => people.map(({ id }) => id);
+
+    assert.deepEqual(getIds(await peopleRepository.findOnMap(asFriend, { area }, 9)), [friend.id]);
+    assert.deepEqual(getIds(await peopleRepository.search(asFriend, friend.username, 9)), [
+      friend.id,
+    ]);
+    assert.equal((await peopleRepository.findById(asFriend, friend.id))?.id, friend.id);
+    assert.equal(await peopleRepository.findById(asFriend, hidden.id), null);
+
+    // Hidden friends stay in the list of friends, but without a location.
+    const friends = await peopleRepository.findByIds(asFriend, [friend.id, hidden.id]);
+    const byId = new Map(friends.map((person) => [person.id, person]));
+    assert.ok(byId.get(friend.id)?.location);
+    assert.equal(byId.get(hidden.id)?.location, null);
+    const contacts = await peopleRepository.findContacts([friend.id]);
+    assert.deepEqual(
+      contacts.map(({ id, location }) => [id, location]),
+      [[friend.id, null]],
+    );
   });
 
   test('never lists the viewer', async () => {
     const viewer = await createPerson({ latitude: -33.9, longitude: 18.4 });
 
     const lists = await Promise.all([
-      peopleRepository.findOnMap(viewer.id, {}, 100),
-      peopleRepository.search(viewer.id, viewer.username, 100),
-      peopleRepository.findNewest(viewer.id, 100),
+      peopleRepository.findOnMap(asStranger(viewer.id), {}, 100),
+      peopleRepository.search(asStranger(viewer.id), viewer.username, 100),
+      peopleRepository.findNewest(asStranger(viewer.id), 100),
     ]);
     assert.ok(lists.flat().every((person) => person.id !== viewer.id));
   });
@@ -166,10 +209,13 @@ export function testRepositories(repositories: Repositories): void {
     const stopped = await createPerson(oslo);
     await userRepository.updateSharing(stopped.id, { locationSharing: false });
 
-    const people = await peopleRepository.findOnMap(viewer.id, {}, 100);
+    const people = await peopleRepository.findOnMap(asStranger(viewer.id), {}, 100);
     assert.ok(people.every((person) => person.location !== null));
     assert.ok(people.every(({ id }) => id !== waiting.id && id !== stopped.id));
-    assert.equal((await peopleRepository.findById(viewer.id, stopped.id))?.location, null);
+    assert.equal(
+      (await peopleRepository.findById(asStranger(viewer.id), stopped.id))?.location,
+      null,
+    );
   });
 
   test('finds people in one part of the map, also across the date line', async () => {
@@ -179,7 +225,7 @@ export function testRepositories(repositories: Repositories): void {
     const far = await createPerson({ latitude: -16.8, longitude: 178.4 });
     const findAround = async (longitude: number, radiusKm: number) => {
       const area = { latitude: -16.8, longitude, radiusKm };
-      const people = await peopleRepository.findOnMap(viewer.id, { area }, 10);
+      const people = await peopleRepository.findOnMap(asStranger(viewer.id), { area }, 10);
       return people.map((person) => person.id).sort();
     };
 
@@ -198,7 +244,7 @@ export function testRepositories(repositories: Repositories): void {
     const area = { ...place, radiusKm: 1 };
     const find = async (updatedAfter: Date | undefined, limit: number) => {
       const filter = { area, ...(updatedAfter && { updatedAfter }) };
-      const people = await peopleRepository.findOnMap(viewer.id, filter, limit);
+      const people = await peopleRepository.findOnMap(asStranger(viewer.id), filter, limit);
       return people.map((person) => person.id);
     };
 
@@ -216,7 +262,7 @@ export function testRepositories(repositories: Repositories): void {
       displayName: `Élodie O'Quinn-${tag} (she.*)`,
     });
     const find = async (text: string) => {
-      const people = await peopleRepository.search(viewer.id, text, 50);
+      const people = await peopleRepository.search(asStranger(viewer.id), text, 50);
       return people.some((person) => person.id === elodie.id);
     };
 
@@ -226,6 +272,92 @@ export function testRepositories(repositories: Repositories): void {
     for (const text of [`oe_${tag}`, 'lodie', '.*', '^', '[', '\\']) {
       assert.equal(await find(text), false, text);
     }
+  });
+
+  test('keeps one request or friendship per pair', async () => {
+    const [a, b, c] = [createId(), createId(), createId()];
+    await friendRepository.request(a, b);
+    for (const [from, to] of [
+      [a, b],
+      [b, a],
+    ] as const) {
+      await assert.rejects(friendRepository.request(from, to), DuplicateError);
+    }
+    assert.equal(await friendRepository.answer(a, b, 'accepted'), false, 'only the recipient');
+    assert.deepEqual(await friendRepository.findFriendIds(a), []);
+    assert.equal((await friendRepository.findAll(b)).length, 1);
+
+    assert.equal(await friendRepository.answer(b, a, 'accepted'), true);
+    assert.equal(await friendRepository.answer(b, a, 'declined'), false, 'only once');
+    assert.deepEqual(await friendRepository.findFriendIds(a), [b]);
+    assert.deepEqual(await friendRepository.findFriendIds(b), [a]);
+    assert.equal((await friendRepository.find(b, a))?.status, 'accepted');
+    assert.equal(await friendRepository.delete(b, a, 'pending'), false);
+    assert.equal(await friendRepository.delete(b, a, 'accepted'), true);
+    assert.equal(await friendRepository.find(a, b), null);
+
+    await friendRepository.request(a, c);
+    await friendRepository.answer(c, a, 'declined');
+    assert.deepEqual(await friendRepository.findAll(c), []);
+    assert.equal((await friendRepository.find(a, c))?.status, 'declined');
+    await friendRepository.delete(a, c, 'declined');
+  });
+
+  test('stores messages in order, and counts unread ones', async () => {
+    const [a, b, c] = [createId(), createId(), createId()];
+    for (const text of ['one', 'two', 'three']) await messageRepository.create(a, b, text);
+    const last = await messageRepository.create(b, a, 'four');
+    await messageRepository.create(a, c, 'elsewhere');
+
+    const page = await messageRepository.find(b, a, 2);
+    assert.deepEqual(
+      page.map(({ text }) => text),
+      ['four', 'three'],
+    );
+    assert.deepEqual(page[0], last);
+    const older = await messageRepository.find(a, b, 9, page[1]!.id);
+    assert.deepEqual(
+      older.map(({ text }) => text),
+      ['two', 'one'],
+    );
+
+    const getState = async (userId: string, others: string[]) =>
+      (await messageRepository.findConversations(userId, others)).map((conversation) => [
+        conversation.userId,
+        conversation.lastMessage.text,
+        conversation.unread,
+      ]);
+    assert.deepEqual(await getState(b, [a, c]), [[a, 'four', 3]]);
+    assert.deepEqual(await getState(a, [b]), [[b, 'four', 1]]);
+    assert.equal(await messageRepository.markRead(b, a), true);
+    assert.equal(await messageRepository.markRead(b, a), false);
+    assert.deepEqual(await getState(b, [a]), [[a, 'four', 0]]);
+    assert.deepEqual(await getState(a, [b]), [[b, 'four', 1]]);
+    assert.deepEqual(await getState(c, []), []);
+  });
+
+  test('counts repeated notifications until they are read', async () => {
+    const [userId, actorId, otherId] = [createId(), createId(), createId()];
+    const rose = { userId, actorId, kind: 'gift', item: 'rose' } as const;
+    const first = await notificationRepository.add(rose);
+    assert.equal(first.count, 1);
+    assert.equal(first.read, false);
+    const wave = await notificationRepository.add({ ...rose, kind: 'reaction', item: 'wave' });
+    await notificationRepository.add({ ...rose, actorId: otherId });
+    await new Promise((resolve) => setTimeout(resolve, 5));
+    const again = await notificationRepository.add(rose);
+    assert.deepEqual([again.id, again.count], [first.id, 2]);
+
+    assert.equal(await notificationRepository.countUnread(userId), 3);
+    assert.equal((await notificationRepository.find(userId, 1))[0]?.id, first.id);
+    assert.equal(await notificationRepository.markRead(otherId, { id: wave.id }), false);
+    assert.equal(await notificationRepository.markRead(userId, { id: wave.id }), true);
+    assert.equal(await notificationRepository.markRead(userId, { actorId, kind: 'gift' }), true);
+    assert.equal(await notificationRepository.countUnread(userId), 1);
+    assert.equal((await notificationRepository.add(rose)).count, 1, 'starts again');
+    assert.equal(await notificationRepository.markRead(userId), true);
+    assert.equal(await notificationRepository.countUnread(userId), 0);
+    assert.equal((await notificationRepository.find(userId, 10)).length, 4);
   });
 
   test('stores, finds and deletes sessions', async () => {

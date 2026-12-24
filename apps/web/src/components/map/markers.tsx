@@ -9,6 +9,7 @@ import { cn } from '../../utils/cn';
 import { AccountAvatar } from '../account/AccountAvatar';
 import { PinFrame } from '../avatar/PinFrame';
 import { PersonAvatar } from '../people/PersonAvatar';
+import { AvatarEffects } from '../social/AvatarEffects';
 import { HtmlMarker } from './HtmlMarker';
 import { toLatLng } from './map-view';
 
@@ -37,13 +38,15 @@ export function PersonMarker({ person, selected, showName, onSelect }: PersonMar
         aria-pressed={selected}
         className={PIN}
       >
-        <PinFrame
-          className={cn('w-13', GROWS, selected && 'scale-125 group-hover/pin:scale-125')}
-          tone={selected ? 'violet' : 'white'}
-          live={isLive}
-        >
-          <PersonAvatar person={person} />
-        </PinFrame>
+        <AvatarEffects userId={person.id}>
+          <PinFrame
+            className={cn('w-13', GROWS, selected && 'scale-125 group-hover/pin:scale-125')}
+            tone={selected ? 'violet' : 'white'}
+            live={isLive}
+          >
+            <PersonAvatar person={person} />
+          </PinFrame>
+        </AvatarEffects>
         <span
           className={cn(
             LABEL,
@@ -107,19 +110,21 @@ export function YouMarker({ user, spot, onOpen }: YouMarkerProps) {
   return (
     <HtmlMarker spot={spot} layer={-1} onPress={onOpen}>
       <button type="button" aria-label="Your spot, change your location" className={PIN}>
-        <PinFrame
-          tone="violet"
-          live={tracking === 'live' && isConnected}
-          className={cn('w-13', GROWS)}
-        >
-          <AccountAvatar user={user} className="size-full" />
-          <span
-            className={cn(
-              'absolute top-0 right-0 size-[26%] rounded-full border-2 border-white',
-              isConnected ? 'bg-online' : 'bg-ink-mute',
-            )}
-          />
-        </PinFrame>
+        <AvatarEffects userId={user.id}>
+          <PinFrame
+            tone="violet"
+            live={tracking === 'live' && isConnected}
+            className={cn('w-13', GROWS)}
+          >
+            <AccountAvatar user={user} className="size-full" />
+            <span
+              className={cn(
+                'absolute top-0 right-0 size-[26%] rounded-full border-2 border-white',
+                isConnected ? 'bg-online' : 'bg-ink-mute',
+              )}
+            />
+          </PinFrame>
+        </AvatarEffects>
         <span className={cn(LABEL, 'bg-violet text-white')}>You</span>
       </button>
     </HtmlMarker>

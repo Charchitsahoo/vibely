@@ -7,6 +7,7 @@ import { fetchMapPeople } from '../services/people';
 import type { Coordinates, PersonOnMap } from '../types/person';
 import { useLiveState } from './usePresence';
 import { useRequest } from './useRequest';
+import { useSocial } from './useSocial';
 import { useSocket } from './useSocket';
 
 const NOBODY: PersonOnMap[] = [];
@@ -27,6 +28,7 @@ export interface PeopleFilter {
 export function useMapPeople({ near, updatedWithin }: PeopleFilter, view: MapView | null) {
   const [crowded, setCrowded] = useState(false);
   const { reconnections } = useSocket();
+  const { friendChanges } = useSocial();
   const spots = useLiveState((state) => state.spots);
 
   const nearArea = near && { ...near, radiusKm: NEARBY_RADIUS_KM };
@@ -37,8 +39,8 @@ export function useMapPeople({ near, updatedWithin }: PeopleFilter, view: MapVie
   const key = JSON.stringify(query);
 
   const { data, error, loading, reload } = useRequest(
-    // Whatever happened while the connection was lost is missing.
-    `${reconnections} ${key}`,
+    // Whatever happened while the connection was lost is missing, and friends may see more.
+    `${reconnections} ${friendChanges} ${key}`,
     async (signal) => {
       const loadedAt = performance.now();
       const result = await fetchMapPeople(query, signal);

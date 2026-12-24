@@ -2,21 +2,34 @@
 
 The API is available under `/api` at the same address as the web app. During development, Vite forwards these requests to the API on its own port.
 
-| Method | Path                          | Session required | Purpose                                                  |
-| ------ | ----------------------------- | ---------------- | -------------------------------------------------------- |
-| GET    | `/api/health`                 | No               | Shows that the API is running                            |
-| GET    | `/api/auth/google`            | No               | Starts signing in with Google                            |
-| GET    | `/api/auth/google/callback`   | No               | Receives the browser when it returns from Google         |
-| GET    | `/api/auth/me`                | Yes              | Returns the signed-in person's account                   |
-| POST   | `/api/auth/logout`            | No               | Ends the current session                                 |
-| PATCH  | `/api/users/profile`          | Yes              | Updates the signed-in person's profile                   |
-| PATCH  | `/api/users/location-sharing` | Yes              | Turns location sharing on or off and sets who can see it |
-| PUT    | `/api/users/location`         | Yes              | Saves an approximate spot for the signed-in person       |
-| DELETE | `/api/users/location`         | Yes              | Deletes the spot and turns location sharing off          |
-| GET    | `/api/users/map`              | Yes              | Lists the people on the map                              |
-| GET    | `/api/users/search`           | Yes              | Finds people by username or display name                 |
-| GET    | `/api/users/suggestions`      | Yes              | Lists people who joined recently                         |
-| GET    | `/api/users/:id`              | Yes              | Returns someone's public profile                         |
+| Method | Path                               | Session required | Purpose                                                  |
+| ------ | ---------------------------------- | ---------------- | -------------------------------------------------------- |
+| GET    | `/api/health`                      | No               | Shows that the API is running                            |
+| GET    | `/api/auth/google`                 | No               | Starts signing in with Google                            |
+| GET    | `/api/auth/google/callback`        | No               | Receives the browser when it returns from Google         |
+| GET    | `/api/auth/me`                     | Yes              | Returns the signed-in person's account                   |
+| POST   | `/api/auth/logout`                 | No               | Ends the current session                                 |
+| PATCH  | `/api/users/profile`               | Yes              | Updates the signed-in person's profile                   |
+| PATCH  | `/api/users/location-sharing`      | Yes              | Turns location sharing on or off and sets who can see it |
+| PUT    | `/api/users/location`              | Yes              | Saves an approximate spot for the signed-in person       |
+| DELETE | `/api/users/location`              | Yes              | Deletes the spot and turns location sharing off          |
+| GET    | `/api/users/map`                   | Yes              | Lists the people on the map                              |
+| GET    | `/api/users/search`                | Yes              | Finds people by username or display name                 |
+| GET    | `/api/users/suggestions`           | Yes              | Lists people who joined recently                         |
+| GET    | `/api/users/:id`                   | Yes              | Returns someone's public profile                         |
+| GET    | `/api/friends`                     | Yes              | Lists friends and open requests                          |
+| POST   | `/api/friends/requests`            | Yes              | Sends a friend request                                   |
+| POST   | `/api/friends/requests/:id/accept` | Yes              | Accepts a request                                        |
+| DELETE | `/api/friends/requests/:id`        | Yes              | Declines a request, or takes one back                    |
+| DELETE | `/api/friends/:id`                 | Yes              | Removes a friend                                         |
+| GET    | `/api/chats`                       | Yes              | Lists conversations with unread counts                   |
+| GET    | `/api/chats/:id/messages`          | Yes              | Returns messages with a friend                           |
+| POST   | `/api/chats/:id/messages`          | Yes              | Sends a message to a friend                              |
+| POST   | `/api/chats/:id/read`              | Yes              | Marks a conversation as read                             |
+| GET    | `/api/notifications`               | Yes              | Lists the latest 50 notifications                        |
+| POST   | `/api/notifications/read`          | Yes              | Marks one or all notifications as read                   |
+| POST   | `/api/interactions/actions`        | Yes              | Moves the own avatar                                     |
+| POST   | `/api/interactions`                | Yes              | Sends a reaction or a gift                               |
 
 ## Responses
 
@@ -36,16 +49,16 @@ Except for the two Google addresses, which redirect the browser, every endpoint 
 
 `message` can be shown to people. `errors` is only included when individual fields were refused.
 
-| Status | Meaning                                                    |
-| ------ | ---------------------------------------------------------- |
-| 400    | The request is malformed or a value is not allowed         |
-| 401    | There is no valid session                                  |
-| 403    | The request came from another website                      |
-| 404    | The address does not exist, or the person can't be found   |
-| 409    | The username is taken, or location sharing is off          |
-| 429    | Too many requests                                          |
-| 500    | An unexpected problem. Details are only written to the log |
-| 503    | The database is not connected                              |
+| Status | Meaning                                                                            |
+| ------ | ---------------------------------------------------------------------------------- |
+| 400    | The request is malformed or a value is not allowed                                 |
+| 401    | There is no valid session                                                          |
+| 403    | The request came from another website, or the chat is not with a friend            |
+| 404    | The address does not exist, or the person can't be found                           |
+| 409    | The username is taken, location sharing is off, or a declined request was repeated |
+| 429    | Too many requests                                                                  |
+| 500    | An unexpected problem. Details are only written to the log                         |
+| 503    | The database is not connected                                                      |
 
 ## Signing in and the account
 
@@ -115,10 +128,10 @@ All other fields are refused, including `email` and `googleId`. Location setting
 
 Send one or both fields. The response is the same as for `/api/auth/me`.
 
-| Field        | Rules                                                                        |
-| ------------ | ---------------------------------------------------------------------------- |
-| `enabled`    | `true` or `false`. Turning sharing off also deletes the saved spot           |
-| `visibility` | `public`, `friends` or `hidden`. Only `public` people can be found by others |
+| Field        | Rules                                                                                                      |
+| ------------ | ---------------------------------------------------------------------------------------------------------- |
+| `enabled`    | `true` or `false`. Turning sharing off also deletes the saved spot                                         |
+| `visibility` | `public`, `friends` or `hidden`. `public` people can be found by everyone, `friends` only by their friends |
 
 ### `PUT /api/users/location`
 
@@ -171,7 +184,7 @@ The list holds up to 200 people. When `hasMore` is `true`, there are more, and t
 
 ### `GET /api/users/suggestions`
 
-The six people who joined most recently, in the same format, without `hasMore`.
+The six people who joined most recently and are visible to everyone, without friends, in the same format, without `hasMore`.
 
 ### `GET /api/users/:id`
 
@@ -193,6 +206,15 @@ The six people who joined most recently, in the same format, without `hasMore`.
 
 `onMap` tells whether someone shares a spot, but not where. People who can't be seen, IDs that don't exist and malformed IDs all get the same 404, so the answer does not reveal whether an account exists. The signed-in person's own account is available from `/api/auth/me`.
 
+## Friends, chat and interactions
+
+`:id` is always the ID of the other person.
+
+- **Friends.** `POST /api/friends/requests` takes `{ "userId" }`. Only people the sender can see can be asked. Asking someone who has already asked accepts their request. After a request was declined, the same person can't repeat it for seven days. Every change answers with `{ friends, incoming, outgoing }`.
+- **Messages.** `{ "text" }` with up to 1000 characters. Everything under `/api/chats/:id` answers with 403 unless both people are friends at that moment. Messages come in pages of 40; `?before=<message id>` returns older ones. Removing a friend closes the chat but keeps its messages, in case they become friends again.
+- **Notifications.** The kinds are `friend-request`, `friend-accepted`, `message`, `reaction` and `gift`. Repeated ones are counted in `count` until they are read. `{ "id" }` marks one as read, `{}` marks all.
+- **Interactions.** An action is `{ "action" }` with `wave`, `dance`, `jump` or `celebrate`, shown to everyone who can see the person on the map. Reactions and gifts are `{ "userId", "kind", "item" }`: `heart`, `laugh`, `fire` and `wave` for `reaction`, `rose`, `cake`, `rocket` and `teddy` for `gift`. The recipient has to be a friend or visible to the sender. Gifts are free.
+
 ## Real-time updates
 
 Socket.IO runs on the same server and port as the API, at the path `/api/socket`. It uses WebSockets, and falls back to long polling where those are blocked.
@@ -206,7 +228,7 @@ A connection needs the session cookie and an `Origin` header equal to `APP_URL`,
 | `location:update` | `{ latitude, longitude }`, with the same rules as `/api/users/location` | `{ ok: true, location }` or `{ ok: false, reason, retryAfterMs? }`. The reason is `invalid`, `too-soon`, `sharing-off` or `unavailable` |
 | `location:pause`  | Nothing. This device no longer follows its position                     | None                                                                                                                                    |
 
-All other events are ignored, so clients cannot send anything to each other.
+`chat:typing` with `{ to }` tells a friend that someone is writing, at most once per second. All other events are ignored. Messages, gifts and requests are sent through the REST API.
 
 ### From the server
 
@@ -222,6 +244,8 @@ All other events are ignored, so clients cannot send anything to each other.
 | `visibility:changed` | `{ visibility }`      | The audience was changed. Only sent to someone's own devices                             |
 
 A `person` has the same fields as on the map, plus `location.live`, which tells whether the spot follows them at the moment.
+
+Social events only go to the people involved, and avatar actions also to those who can see the person: `avatar:action` `{ id, action }`, `interaction:new` `{ from, to, kind, item }`, `friends:changed` `{ id, friends }`, `message:new` `{ message }`, `messages:read` `{ id }`, `chat:typing` `{ id }`, `notification:new` `{ notification, unread }` and `notifications:read`. When a friendship starts or ends, both also receive a new `presence:update`.
 
 ### Presence
 
@@ -239,10 +263,10 @@ Every message about a person is checked against the visibility rules for each re
 
 The API applies these rules itself and does not rely on the web app:
 
-- **Off by default.** New accounts don't share their location, and their visibility is `friends`, which currently hides them from everyone. The web app asks the browser for a position only after someone turns sharing on.
+- **Off by default.** New accounts don't share their location, and their visibility is `friends`. The web app asks the browser for a position only after someone turns sharing on.
 - **No exact positions.** The web app asks for a low-accuracy position and rounds it to about 100 m. The API does not store even that: it divides the world into squares of 1.5 by 1.5 km and saves a spot inside the same square, at most 2 km from the position it received. Each person has a fixed spot in each square, so repeated updates can't be averaged to find the real position.
 - **Deleted when sharing stops.** Turning sharing off deletes the spot at once, and an update that arrives later is refused.
-- **Visible to everyone or to nobody.** Others can only find people whose visibility is `public`: on the map, in search, in suggestions, through their profile and in real-time updates. Until the friends feature exists, `friends` hides a person from everyone, just like `hidden`. The rule is part of every database query, so no list or profile can include anyone else.
+- **Visible to the chosen audience.** `public` people can be found by everyone, `friends` only by accepted friends, `hidden` by nobody. This applies to the map, search, profiles and real-time updates. Hidden friends stay in the list of friends, without a spot. People who send a request, message, reaction or gift reveal their name and photo to the recipient.
 - **Nothing private for others.** Other people never receive email addresses, Google IDs, sharing settings or exact times.
 - **No positions in the log.** The API does not log request bodies.
 
@@ -279,6 +303,9 @@ Google's access token is not used or stored.
 | Signing in (each attempt counts as 2) | 60 in ten minutes per IP address |
 | Account and people                    | 300 per minute per IP address    |
 | Saving a spot                         | 10 per minute per person         |
+| Friend requests, avatar actions       | 20 per minute each per person    |
+| Reactions and gifts                   | 30 per minute per person         |
+| Messages                              | 40 per minute per person         |
 | Real-time location updates            | One every 3 seconds per person   |
 | Opening real-time connections         | 120 per minute per IP address    |
 | Open real-time connections            | 20 per person                    |
@@ -292,3 +319,5 @@ Behind a reverse proxy, `TRUSTED_PROXIES` has to match the number of proxies. Ot
 Indexes on `visibility` combined with `location`, `locationUpdatedAt` and `createdAt` serve the map, its date filter and the suggestions. The API creates missing indexes when it connects to the database.
 
 **`sessions`**: hash of the token, user, creation and expiry time. MongoDB removes expired sessions automatically.
+
+**`friendships`**: one document per pair with requester, recipient and status. **`messages`**: sender, recipient, text, time and whether it was read. **`notifications`**: recipient, sender, kind, item, count and whether it was read. MongoDB removes notifications after 90 days.

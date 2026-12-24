@@ -1,4 +1,7 @@
 import mongoose from 'mongoose';
+import { FriendshipModel } from '../models/friendship.model.ts';
+import { MessageModel } from '../models/message.model.ts';
+import { NotificationModel } from '../models/notification.model.ts';
 import { SessionModel } from '../models/session.model.ts';
 import { UserModel } from '../models/user.model.ts';
 
@@ -28,8 +31,8 @@ export async function openDatabase(uri: string, databaseName = getDefaultName(ur
     autoCreate: false,
     autoIndex: false,
   });
-  await UserModel.createIndexes();
-  await SessionModel.createIndexes();
+  const models = [UserModel, SessionModel, FriendshipModel, MessageModel, NotificationModel];
+  await Promise.all(models.map((model) => model.createIndexes()));
   indexesReady = true;
 }
 

@@ -4,7 +4,7 @@ import { useEffect, useState } from 'react';
 import type { Expression } from '../../data/expressions';
 import { type PreviewFriend, YOU } from '../../data/preview-map';
 import { EASE_SOFT } from '../../utils/motion';
-import { ReactionBurst } from './ReactionBurst';
+import { ReactionBurst } from '../avatar/ReactionBurst';
 
 export interface Delivery {
   key: number;

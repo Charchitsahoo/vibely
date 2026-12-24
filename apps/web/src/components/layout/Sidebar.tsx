@@ -1,8 +1,10 @@
 import { Link, NavLink } from 'react-router';
 import { useAccount } from '../../hooks/useAuth';
+import { useSocial } from '../../hooks/useSocial';
 import { cn } from '../../utils/cn';
 import { AccountAvatar } from '../account/AccountAvatar';
 import { SignOutButton } from '../auth/SignOutButton';
+import { CountBadge } from '../social/CountBadge';
 import { Icon } from '../ui/Icon';
 import { Logo } from '../ui/Logo';
 import { ConnectionStatus } from './ConnectionStatus';
@@ -59,18 +61,9 @@ export function Sidebar({ className }: { className?: string }) {
   );
 }
 
-function SidebarItem({ to, label, icon }: NavigationItem) {
-  if (!to) {
-    return (
-      <span className={cn(ITEM, 'text-ink-mute')}>
-        <Icon name={icon} />
-        {label}
-        <span className="ml-auto rounded-full bg-white/8 px-2 py-0.5 text-xs font-semibold">
-          Soon
-        </span>
-      </span>
-    );
-  }
+function SidebarItem({ to, label, icon, badge }: NavigationItem) {
+  const { unread } = useSocial();
+
   return (
     <NavLink
       to={to}
@@ -86,6 +79,7 @@ function SidebarItem({ to, label, icon }: NavigationItem) {
     >
       <Icon name={icon} />
       {label}
+      {badge && <CountBadge count={unread[badge]} label="new" className="ml-auto" />}
     </NavLink>
   );
 }

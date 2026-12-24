@@ -5,14 +5,13 @@ import { useRequest } from '../../hooks/useRequest';
 import { fetchProfile } from '../../services/people';
 import type { Person } from '../../types/person';
 import { formatDaysAgo } from '../../utils/format';
+import { SocialActions } from '../social/SocialActions';
 import { Button } from '../ui/Button';
 import { Icon } from '../ui/Icon';
 import { IconButton } from '../ui/IconButton';
 import { LoadProblem } from '../ui/LoadProblem';
 import { Skeleton } from '../ui/Skeleton';
 import { PersonAvatar } from './PersonAvatar';
-
-const FUTURE_ACTIONS = ['Wave', 'Message', 'Add friend'];
 
 interface ProfilePreviewProps {
   person: Person;
@@ -97,7 +96,7 @@ export function ProfilePreview({ person, onClose, onShowOnMap, onOutdated }: Pro
                 Show on map
               </Button>
             )}
-            <FutureActions />
+            <SocialActions person={person} />
           </>
         )}
       </div>
@@ -118,23 +117,5 @@ function PlaceNote({ person: { location }, live }: { person: Person; live: boole
         ? `Somewhere within ${SPOT_ACCURACY_KM} km of this spot, ${updated}`
         : 'Not on the map at the moment'}
     </p>
-  );
-}
-
-/** Announces what will be possible, without pretending that it already works. */
-function FutureActions() {
-  return (
-    <div className="mt-5 border-t border-white/10 pt-4">
-      <p id="future-actions" className="text-sm text-ink-mute">
-        Coming soon
-      </p>
-      <div role="group" aria-labelledby="future-actions" className="mt-2.5 flex flex-wrap gap-2">
-        {FUTURE_ACTIONS.map((action) => (
-          <Button key={action} variant="secondary" className="h-10 px-4" disabled>
-            {action}
-          </Button>
-        ))}
-      </div>
-    </div>
   );
 }

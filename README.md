@@ -12,15 +12,15 @@ The project is in early development, and features are added one phase at a time,
 - Search, suggestions and profile previews
 - Seeing who is online, with markers that move without reloading the page
 - Optional live location sharing, with a choice of who can see it
+- Avatar actions, emoji reactions and free virtual gifts
+- Friend requests, private chat between friends, and notifications
 - An editable profile
-
-The social features follow in later phases.
 
 ## Location and privacy
 
 Location sharing is off for new accounts, and the browser is only asked for a position after someone turns it on. The exact position is never stored: the API keeps a spot in the same 1.5 km square instead, at most 2 km away. While Vibely is open, the spot follows the device; after closing it, the last spot stays but is no longer shown as live. Turning sharing off deletes the spot.
 
-Other people only see those who chose to be visible to everyone, on the map, in search, in suggestions and as online, and never see email addresses. Until the friends feature exists, choosing "Friends" hides a person from everyone. The API enforces these rules, whatever the web app sends. The [API documentation](docs/api.md#location-privacy) has the details.
+Everyone chooses who can see them on the map, in search and as online: everyone, only friends, or nobody. Other people never see email addresses. Private messages can only be opened in the app by the two friends who wrote them. They are not end-to-end encrypted. The API enforces these rules, whatever the web app sends. The [API documentation](docs/api.md#location-privacy) has the details.
 
 ## Technology
 
@@ -172,8 +172,7 @@ After a build, `npm start --workspace apps/server` runs the compiled API and `np
 - [x] Phase 3: Google authentication and profiles
 - [x] Phase 4: Dashboard and social map
 - [x] Phase 5: Real-time presence and location
-- [ ] Phase 6: Avatar interactions and virtual gifts
-- [ ] Phase 7: Chat, friends and notifications
+- [x] Phase 6: Avatar interactions, gifts, friends, chat and notifications (includes the former phase 7)
 - [ ] Phase 8: Event processing with Apache Kafka
 - [ ] Phase 9: Testing, security and optimization
 - [ ] Phase 10: Deployment

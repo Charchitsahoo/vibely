@@ -8,7 +8,7 @@ import type { Emote } from '../../types/avatar';
 import { cn } from '../../utils/cn';
 import { SPRING_POP } from '../../utils/motion';
 import { Character } from '../avatar/Character';
-import { ReactionBurst } from './ReactionBurst';
+import { ReactionBurst } from '../avatar/ReactionBurst';
 
 interface ActorProps {
   person: DemoPerson;

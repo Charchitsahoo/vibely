@@ -16,7 +16,7 @@ const TOPICS: ReadonlyArray<{ title: string; text: ReactNode }> = [
   },
   {
     title: 'Who can see you',
-    text: 'Nobody, until you choose otherwise in the settings. If you let everyone see you, people who are signed in can find your name, photo and bio, see when you are online, and see your spot while you share it. Your email address is never shown to anyone else.',
+    text: 'Nobody, until you choose otherwise in the settings. If you let everyone see you, people who are signed in can find your name, photo and bio, see when you are online, and see your spot while you share it. You can also limit this to your friends. Private messages are saved so that you and your friend can read them later, and only the two of you can open them. Your email address is never shown to anyone else.',
   },
   {
     title: 'The map',

@@ -7,7 +7,7 @@ import type { Emote } from '../../types/avatar';
 import { EASE_SOFT } from '../../utils/motion';
 import { Character } from '../avatar/Character';
 import { Section, SectionHeading } from '../ui/Section';
-import { ReactionBurst } from './ReactionBurst';
+import { ReactionBurst } from '../avatar/ReactionBurst';
 
 interface Step {
   title: string;

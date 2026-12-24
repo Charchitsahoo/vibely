@@ -2,6 +2,9 @@ import { createApp } from './app.ts';
 import { connectDatabase, disconnectDatabase, isDatabaseReady } from './config/database.ts';
 import { loadEnv } from './config/env.ts';
 import { startRealtime } from './realtime/index.ts';
+import { mongoFriendRepository } from './repositories/friend.repository.ts';
+import { mongoMessageRepository } from './repositories/message.repository.ts';
+import { mongoNotificationRepository } from './repositories/notification.repository.ts';
 import { mongoPeopleRepository } from './repositories/people.repository.ts';
 import { mongoSessionRepository } from './repositories/session.repository.ts';
 import { mongoUserRepository } from './repositories/user.repository.ts';
@@ -18,6 +21,9 @@ const google = env.google
   : null;
 
 const services = createServices({
+  friendRepository: mongoFriendRepository,
+  messageRepository: mongoMessageRepository,
+  notificationRepository: mongoNotificationRepository,
   peopleRepository: mongoPeopleRepository,
   sessionRepository: mongoSessionRepository,
   userRepository: mongoUserRepository,

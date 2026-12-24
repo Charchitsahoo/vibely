@@ -14,7 +14,7 @@ import { Character } from '../avatar/Character';
 import { Reveal } from '../ui/Reveal';
 import { Section, SectionHeading } from '../ui/Section';
 import { Switch } from '../ui/Switch';
-import { ReactionBurst } from './ReactionBurst';
+import { ReactionBurst } from '../avatar/ReactionBurst';
 
 export function Features() {
   return (

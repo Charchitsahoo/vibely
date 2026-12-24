@@ -7,7 +7,7 @@ import type { Emote } from '../../types/avatar';
 import { StartLink } from '../auth/StartLink';
 import { Character } from '../avatar/Character';
 import { Reveal } from '../ui/Reveal';
-import { ReactionBurst } from './ReactionBurst';
+import { ReactionBurst } from '../avatar/ReactionBurst';
 
 /** Friends start spread out around the planet and walk towards each other. */
 const FRIENDS = [

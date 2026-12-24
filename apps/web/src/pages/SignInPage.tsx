@@ -1,7 +1,7 @@
 import { Link, Navigate, useSearchParams } from 'react-router';
 import { GoogleSignInLink } from '../components/auth/GoogleSignInLink';
 import { Character } from '../components/avatar/Character';
-import { ReactionBurst } from '../components/landing/ReactionBurst';
+import { ReactionBurst } from '../components/avatar/ReactionBurst';
 import { PageLoader } from '../components/layout/PageLoader';
 import { GoogleMark } from '../components/ui/GoogleMark';
 import { Logo } from '../components/ui/Logo';

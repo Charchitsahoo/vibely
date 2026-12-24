@@ -26,12 +26,12 @@ export function createAccountLimit(): RequestHandler {
   return rateLimit({ ...headers, windowMs: MINUTE_MS, limit: 300, handler: refuse });
 }
 
-/** Counted per person, so it has to run after requireAuth. */
-export function createLocationLimit(): RequestHandler {
+/** Requests per minute, counted per person, so it has to run after requireAuth. */
+export function createPersonalLimit(limit: number): RequestHandler {
   return rateLimit({
     ...headers,
     windowMs: MINUTE_MS,
-    limit: 10,
+    limit,
     keyGenerator: (_req, res) => getCurrentUser(res).id,
     handler: refuse,
   });

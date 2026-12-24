@@ -1,3 +1,4 @@
+import type { Viewer } from '../types/social.ts';
 import type { User } from '../types/user.ts';
 
 interface Connection {
@@ -12,7 +13,13 @@ interface Entry {
   /** Unknown for a moment after the first connection. */
   user: User | null;
   lastUpdateAt: number;
+  /** Null until they have been loaded. Nobody counts as a friend before that. */
+  friendIds: Set<string> | null;
+  /** Counts changes, to notice one that happens while the friends are being loaded. */
+  friendChanges: number;
 }
+
+const NO_FRIENDS: ReadonlySet<string> = new Set();
 
 interface PresenceOptions {
   /** How long someone stays online after their last connection was lost. */
@@ -54,7 +61,13 @@ export function createPresence(options: PresenceOptions) {
     isLive,
 
     connect(userId: string, socketId: string): void {
-      const entry = entries.get(userId) ?? { connections: new Map(), user: null, lastUpdateAt: 0 };
+      const entry = entries.get(userId) ?? {
+        connections: new Map(),
+        user: null,
+        lastUpdateAt: 0,
+        friendIds: null,
+        friendChanges: 0,
+      };
       entry.connections.set(socketId, { live: false });
       entries.set(userId, entry);
     },
@@ -81,6 +94,29 @@ export function createPresence(options: PresenceOptions) {
     countConnections: (userId: string): number => entries.get(userId)?.connections.size ?? 0,
     getOnlineUsers: (): User[] => [...entries.values()].flatMap(({ user }) => user ?? []),
     getConnectedIds: (): string[] => [...entries.keys()],
+
+    getViewer: (userId: string): Viewer => ({
+      id: userId,
+      friendIds: entries.get(userId)?.friendIds ?? NO_FRIENDS,
+    }),
+
+    /** Friends decide who can be seen, so they are kept for everyone who is connected. */
+    async loadFriends(userId: string, load: () => Promise<Viewer>): Promise<void> {
+      const entry = entries.get(userId);
+      while (entry && !entry.friendIds) {
+        const { friendChanges } = entry;
+        const { friendIds } = await load();
+        if (friendChanges === entry.friendChanges) entry.friendIds ??= new Set(friendIds);
+      }
+    },
+
+    changeFriend(userId: string, friendId: string, isFriend: boolean): void {
+      const entry = entries.get(userId);
+      if (!entry) return;
+      entry.friendChanges += 1;
+      if (isFriend) entry.friendIds?.add(friendId);
+      else entry.friendIds?.delete(friendId);
+    },
 
     /** Returns whether this is the first device of this person that is live. */
     startLive(userId: string, socketId: string): boolean {

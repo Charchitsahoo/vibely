@@ -31,6 +31,14 @@ export function validateBody(schema: ZodType): RequestHandler {
   };
 }
 
+/** For the parts of the address. Leaves them as they are. */
+export function validateParams(schema: ZodType): RequestHandler {
+  return (req, _res, next) => {
+    parse(schema, req.params, 'address');
+    next();
+  };
+}
+
 export function validateQuery(schema: ZodType): RequestHandler {
   return (req, res, next) => {
     // Express does not allow replacing req.query.

@@ -10,8 +10,14 @@ import { after, before, describe, test } from 'node:test';
 import mongoose from 'mongoose';
 import { disconnectDatabase, isDatabaseReady, openDatabase } from '../config/database.ts';
 import { loadEnv } from '../config/env.ts';
+import { FriendshipModel } from '../models/friendship.model.ts';
+import { MessageModel } from '../models/message.model.ts';
+import { NotificationModel } from '../models/notification.model.ts';
 import { SessionModel } from '../models/session.model.ts';
 import { UserModel } from '../models/user.model.ts';
+import { mongoFriendRepository } from '../repositories/friend.repository.ts';
+import { mongoMessageRepository } from '../repositories/message.repository.ts';
+import { mongoNotificationRepository } from '../repositories/notification.repository.ts';
 import { mongoPeopleRepository } from '../repositories/people.repository.ts';
 import { mongoSessionRepository } from '../repositories/session.repository.ts';
 import { mongoUserRepository } from '../repositories/user.repository.ts';
@@ -31,8 +37,8 @@ describe('MongoDB repositories', () => {
   after(async () => {
     // Never delete anything outside the database used by these tests.
     if (isDatabaseReady() && mongoose.connection.name === TEST_DATABASE) {
-      await UserModel.collection.drop();
-      await SessionModel.collection.drop();
+      const models = [UserModel, SessionModel, FriendshipModel, MessageModel, NotificationModel];
+      for (const { collection } of models) await collection.drop();
     }
     await disconnectDatabase();
   });
@@ -45,11 +51,19 @@ describe('MongoDB repositories', () => {
     assert.deepEqual(unique.sort(), ['email_1', 'googleId_1', 'username_1']);
     assert.ok(userIndexes.some((index) => index.key.location === '2dsphere'));
 
+    const friendshipIndexes = await FriendshipModel.listIndexes();
+    assert.ok(friendshipIndexes.some((index) => index.unique && index.key.pair));
+    const notificationIndexes = await NotificationModel.listIndexes();
+    assert.ok(notificationIndexes.some((index) => index.expireAfterSeconds));
+
     const sessionIndexes = await SessionModel.listIndexes();
     assert.ok(sessionIndexes.some((index) => index.expireAfterSeconds === 0));
   });
 
   testRepositories({
+    friendRepository: mongoFriendRepository,
+    messageRepository: mongoMessageRepository,
+    notificationRepository: mongoNotificationRepository,
     peopleRepository: mongoPeopleRepository,
     userRepository: mongoUserRepository,
     sessionRepository: mongoSessionRepository,

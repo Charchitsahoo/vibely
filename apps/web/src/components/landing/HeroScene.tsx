@@ -9,7 +9,7 @@ import type { Emote } from '../../types/avatar';
 import { EASE_SOFT } from '../../utils/motion';
 import { AvatarPin } from '../avatar/AvatarPin';
 import { Character } from '../avatar/Character';
-import { ReactionBurst } from './ReactionBurst';
+import { ReactionBurst } from '../avatar/ReactionBurst';
 
 /** Everyone stands on a plaza of the illustrated city, in percent of its size. */
 const PLACES = {

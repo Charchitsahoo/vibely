@@ -1,13 +1,16 @@
 import { NavLink } from 'react-router';
-import { cn } from '../../utils/cn';
-import { Icon } from '../ui/Icon';
+import { useSocial } from '../../hooks/useSocial';
 import { useSocket } from '../../hooks/useSocket';
+import { cn } from '../../utils/cn';
+import { CountBadge } from '../social/CountBadge';
+import { Icon } from '../ui/Icon';
 import { ConnectionStatus } from './ConnectionStatus';
 import { BOTTOM_ITEMS } from './navigation';
 
 /** Main navigation on phones and tablets, within reach of a thumb. */
 export function BottomNav({ className }: { className?: string }) {
   const { state } = useSocket();
+  const { unread } = useSocial();
 
   return (
     <nav
@@ -21,8 +24,8 @@ export function BottomNav({ className }: { className?: string }) {
       {(state === 'reconnecting' || state === 'disconnected') && (
         <ConnectionStatus className="absolute inset-x-0 bottom-full h-9 justify-center border-t border-white/8 bg-night" />
       )}
-      <ul className="mx-auto grid h-(--spacing-bottom-nav) max-w-md grid-cols-4">
-        {BOTTOM_ITEMS.map(({ to, label, icon }) => (
+      <ul className="mx-auto grid h-(--spacing-bottom-nav) max-w-md grid-cols-5">
+        {BOTTOM_ITEMS.map(({ to, label, icon, badge }) => (
           <li key={to}>
             <NavLink
               to={to}
@@ -37,11 +40,18 @@ export function BottomNav({ className }: { className?: string }) {
                 <>
                   <span
                     className={cn(
-                      'grid h-7 w-14 place-items-center rounded-full transition-colors duration-300',
+                      'relative grid h-7 w-14 place-items-center rounded-full transition-colors duration-300',
                       isActive && 'bg-violet',
                     )}
                   >
                     <Icon name={icon} />
+                    {badge && (
+                      <CountBadge
+                        count={unread[badge]}
+                        label="new"
+                        className="absolute -top-1 right-1"
+                      />
+                    )}
                   </span>
                   {label.replace(' Map', '')}
                 </>

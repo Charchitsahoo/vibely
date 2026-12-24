@@ -2,7 +2,7 @@ import { AnimatePresence } from 'framer-motion';
 import * as m from 'framer-motion/m';
 import { type LatLngBounds, latLngBounds, type Map as LeafletMap } from 'leaflet';
 import { type ReactNode, useEffect, useEffectEvent, useRef, useState } from 'react';
-import { Link, useMatch } from 'react-router';
+import { Link, useLocation, useMatch } from 'react-router';
 import { EXPLORE, HOME } from '../components/layout/navigation';
 import { ControlGroup } from '../components/map/ControlGroup';
 import { DAYS, DEFAULT_FILTERS, isFiltered } from '../components/map/filters';
@@ -20,6 +20,9 @@ import { ExplorePanel } from '../components/people/ExplorePanel';
 import { HomePanel } from '../components/people/HomePanel';
 import { PeopleSearch } from '../components/people/PeopleSearch';
 import { ProfilePreview } from '../components/people/ProfilePreview';
+import { ActionMenu } from '../components/social/ActionMenu';
+import { GiftFlights } from '../components/social/GiftFlights';
+import { NotificationBell } from '../components/social/NotificationBell';
 import { Button } from '../components/ui/Button';
 import { Icon } from '../components/ui/Icon';
 import { IconButton } from '../components/ui/IconButton';
@@ -59,7 +62,11 @@ export function MapPage() {
   const [view, setView] = useState<MapView | null>(null);
   const [filters, setFilters] = useState(DEFAULT_FILTERS);
   const [panelOpen, setPanelOpen] = useState(isWide);
-  const [selection, setSelection] = useState<Selection | null>(null);
+  // Other pages can lead to a person on the map.
+  const { state } = useLocation() as { state: { person?: Person } | null };
+  const [selection, setSelection] = useState<Selection | null>(() =>
+    state?.person ? { person: state.person, fly: true } : null,
+  );
   const [tiles, setTiles] = useState<TilesState>('loading');
   const [tilesAttempt, setTilesAttempt] = useState(0);
 
@@ -122,8 +129,18 @@ export function MapPage() {
 
   // Home starts at your own spot. Explore, or Home without a spot, starts with everyone.
   const canStart = map !== null && (ready || (!exploring && spot !== null));
+
+  function findSpot(id: string): Coordinates | null {
+    if (id === user.id) return spot;
+    return (
+      [...people, ...(selectedOnMap ? [selectedOnMap] : [])].find((p) => p.id === id)?.location ??
+      null
+    );
+  }
+
   const start = useEffectEvent(() => {
-    if (!exploring && spot) showSpot(spot);
+    if (selection && isOnMap(selection.person)) showSpot(selection.person.location);
+    else if (!exploring && spot) showSpot(spot);
     else showEveryone();
   });
   useEffect(() => {
@@ -181,6 +198,7 @@ export function MapPage() {
               <MapTiles key={tilesAttempt} onFinish={setTiles} />
               {spot && <ApproximateArea spot={spot} />}
               {spot && <YouMarker user={user} spot={spot} onOpen={openDialog} />}
+              <GiftFlights findSpot={findSpot} />
               {selectedOnMap && <ApproximateArea spot={selectedOnMap.location} />}
               {view && (
                 <PeopleLayer
@@ -209,7 +227,8 @@ export function MapPage() {
                 <Link to={HOME.to} aria-label="Vibely home" className="ml-3 rounded-lg lg:hidden">
                   <LogoMark className="size-7" />
                 </Link>
-                <PeopleSearch onSelect={findPerson} className="grow" />
+                <PeopleSearch onSelect={findPerson} className="min-w-0 grow" />
+                <NotificationBell className="lg:hidden" />
               </div>
               {/* Makes room for the selected person on small screens. */}
               <div
@@ -263,11 +282,14 @@ export function MapPage() {
             {/* On small screens, a sheet leaves too little of the map to have these as well. */}
             <div
               className={cn(
-                'flex items-center justify-between gap-2.5 *:pointer-events-auto',
+                'flex flex-wrap items-center justify-between gap-2.5 *:pointer-events-auto',
                 (panelOpen || selected) && 'max-lg:hidden',
               )}
             >
-              <SharingButton onOpen={openDialog} />
+              <div className="flex gap-2.5">
+                <SharingButton onOpen={openDialog} />
+                {spot && <ActionMenu />}
+              </div>
               <ControlGroup label="Move the map">
                 <IconButton
                   icon="minus"
@@ -363,7 +385,7 @@ function SharingButton({ onOpen }: { onOpen: () => void }) {
   const { locationSharing, location } = useAccount();
   const { audience, tracking } = useLocationSharing();
   const isConnected = useSocket().state === 'connected';
-  const visible = location !== null && audience === 'public';
+  const visible = location !== null && audience !== 'hidden';
   const isLive = tracking === 'live' && isConnected;
 
   if (!locationSharing) {

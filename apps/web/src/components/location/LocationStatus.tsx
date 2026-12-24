@@ -50,9 +50,9 @@ function getStatus(
       };
     case 'friends':
       return {
-        title: 'Nobody can see you yet',
-        text: `Your spot is for friends only, and friend lists don't exist yet. ${updated}`,
-        visible: false,
+        title: 'Your friends can see you',
+        text: `Only your friends can see your spot. ${updated}`,
+        visible: true,
       };
     case 'hidden':
       return {
