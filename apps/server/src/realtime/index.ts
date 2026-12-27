@@ -66,9 +66,9 @@ export function startRealtime(server: HttpServer, options: RealtimeOptions) {
   function endSessions(isOver: (socket: RealtimeSocket) => boolean): void {
     for (const socket of io.sockets.sockets.values()) {
       if (!isOver(socket)) continue;
-      socket.data.ended = true;
       socket.emit('connection:status', { status: 'session-ended' });
       socket.disconnect(true);
+      presence.endSession(socket.data.sessionId);
     }
   }
 
@@ -83,10 +83,10 @@ export function startRealtime(server: HttpServer, options: RealtimeOptions) {
   );
 
   io.on('connection', (socket) => {
-    const { userId } = socket.data;
+    const { userId, sessionId } = socket.data;
     void socket.join(toUserRoom(userId));
-    presence.connect(userId, socket.id);
-    socket.on('disconnect', () => presence.disconnect(userId, socket.id, socket.data.ended));
+    presence.connect(userId, socket.id, sessionId);
+    socket.on('disconnect', () => presence.disconnect(userId, socket.id));
     registerLocationEvents(socket, {
       broadcaster,
       locations: services.locations,
@@ -99,7 +99,10 @@ export function startRealtime(server: HttpServer, options: RealtimeOptions) {
 
   services.userChanges.onChange(broadcaster.announceChange);
   forwardSocialEvents(services.socialEvents, { broadcaster, io, presence });
-  services.sessions.onEnd((sessionId) => endSessions(({ data }) => data.sessionId === sessionId));
+  services.sessions.onEnd((sessionId) => {
+    endSessions(({ data }) => data.sessionId === sessionId);
+    presence.endSession(sessionId);
+  });
   const expiryCheck = setInterval(
     () => endSessions(({ data }) => data.expiresAt <= Date.now()),
     expiryCheckMs,

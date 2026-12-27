@@ -24,7 +24,9 @@ export async function runQuery<T>(query: () => PromiseLike<T>): Promise<T> {
     }
     if (
       error instanceof mongo.MongoNetworkError ||
-      error instanceof mongo.MongoServerSelectionError
+      error instanceof mongo.MongoServerSelectionError ||
+      error instanceof mongo.MongoNotConnectedError ||
+      error instanceof mongo.MongoTopologyClosedError
     ) {
       console.error('MongoDB cannot be reached:', error.message);
       throw new DatabaseUnavailableError();

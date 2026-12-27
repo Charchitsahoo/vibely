@@ -209,6 +209,15 @@ describe('private chat', () => {
     assert.equal(hasMore, false);
   });
 
+  test('a message counts as sent even if the notification fails', async () => {
+    const [a, b] = await startFriends();
+    app.notificationRepository.add = () => Promise.reject(new Error('storage is full'));
+    const { status } = await a.call('POST', `/chats/${b.id}/messages`, { text: 'Once' });
+    assert.equal(status, 201);
+    assert.ok(await b.next('message:new'));
+    assert.equal(app.messages.length, 1);
+  });
+
   test('is closed to everyone else', async () => {
     const [a, b] = await startFriends();
     const eve = await join(profile('eve'));
@@ -350,6 +359,13 @@ test('notifications can be read one by one or all at once, only by their owner',
   await b.call('POST', '/notifications/read', {});
   assert.equal((await read()).unread, 0);
   assert.equal((await read()).notifications.length, 3);
+});
+
+test('every response has security headers', async () => {
+  const { headers } = await app.openBrowser().send('GET', '/api/health');
+  assert.equal(headers.get('x-content-type-options'), 'nosniff');
+  assert.match(headers.get('content-security-policy') ?? '', /default-src 'none'/);
+  assert.equal(headers.get('x-powered-by'), null);
 });
 
 test('nothing works without a session, or from another website', async () => {

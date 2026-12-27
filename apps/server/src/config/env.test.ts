@@ -34,6 +34,11 @@ test('reads every setting', () => {
   });
 });
 
+test('only trusts the web app when no other origins are set', () => {
+  const { corsOrigins } = readEnv({ APP_URL: 'https://vibely.example' });
+  assert.deepEqual(corsOrigins, ['https://vibely.example']);
+});
+
 test('refuses settings that would fail later or be unsafe', () => {
   assert.throws(() => readEnv({ PORT: '0' }), /PORT/);
   assert.throws(() => readEnv({ PORT: 'abc' }), /PORT/);

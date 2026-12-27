@@ -51,7 +51,7 @@ export function createChatService(
       if (await messages.markRead(userId, otherId)) {
         events.emit('messages-read', { userId, otherId });
       }
-      await notifications.markRead(userId, { actorId: otherId, kind: 'message' });
+      await notifications.settle(userId, { actorId: otherId, kind: 'message' });
     },
   };
 }

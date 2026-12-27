@@ -7,7 +7,7 @@
  */
 import assert from 'node:assert/strict';
 import { after, before, describe, test } from 'node:test';
-import mongoose from 'mongoose';
+import mongoose, { Types } from 'mongoose';
 import { disconnectDatabase, isDatabaseReady, openDatabase } from '../config/database.ts';
 import { loadEnv } from '../config/env.ts';
 import { FriendshipModel } from '../models/friendship.model.ts';
@@ -16,11 +16,12 @@ import { NotificationModel } from '../models/notification.model.ts';
 import { SessionModel } from '../models/session.model.ts';
 import { UserModel } from '../models/user.model.ts';
 import { mongoFriendRepository } from '../repositories/friend.repository.ts';
-import { mongoMessageRepository } from '../repositories/message.repository.ts';
+import { latestMessages, mongoMessageRepository } from '../repositories/message.repository.ts';
 import { mongoNotificationRepository } from '../repositories/notification.repository.ts';
 import { mongoPeopleRepository } from '../repositories/people.repository.ts';
 import { mongoSessionRepository } from '../repositories/session.repository.ts';
 import { mongoUserRepository } from '../repositories/user.repository.ts';
+import { getPair } from '../types/social.ts';
 import { testRepositories } from './repository-contract.ts';
 
 const TEST_DATABASE = 'vibely_check';
@@ -58,6 +59,21 @@ describe('MongoDB repositories', () => {
 
     const sessionIndexes = await SessionModel.listIndexes();
     assert.ok(sessionIndexes.some((index) => index.expireAfterSeconds === 0));
+  });
+
+  test('lists conversations without reading every message', async () => {
+    const [userId, friendId] = [new Types.ObjectId(), new Types.ObjectId()];
+    const pair = getPair(String(userId), String(friendId));
+    const fields = { pair, senderId: friendId, recipientId: userId };
+    await MessageModel.insertMany(
+      Array.from({ length: 200 }, (_, i) => ({ ...fields, text: `${i}`, read: i < 195 })),
+    );
+    const plan = await MessageModel.aggregate(latestMessages([pair])).explain('executionStats');
+    assert.match(JSON.stringify(plan), /DISTINCT_SCAN/);
+    const [chat] = await mongoMessageRepository.findConversations(String(userId), [
+      String(friendId),
+    ]);
+    assert.deepEqual([chat?.lastMessage.text, chat?.unread], ['199', 5]);
   });
 
   testRepositories({

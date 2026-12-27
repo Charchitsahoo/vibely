@@ -11,6 +11,9 @@ import { mongoUserRepository } from './repositories/user.repository.ts';
 import { createGoogleAuth } from './services/google.service.ts';
 import { createServices } from './services/index.ts';
 
+/** Hosts stop a program the hard way if it takes longer than this. */
+const SHUTDOWN_LIMIT_MS = 8_000;
+
 const env = loadEnv();
 
 const google = env.google
@@ -64,6 +67,7 @@ const realtime = startRealtime(server, {
 });
 
 function shutDown(): void {
+  setTimeout(() => process.exit(1), SHUTDOWN_LIMIT_MS).unref();
   void realtime
     .close()
     .then(disconnectDatabase)

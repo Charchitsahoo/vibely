@@ -1,7 +1,7 @@
 import { AnimatePresence } from 'framer-motion';
 import * as m from 'framer-motion/m';
 import { type LatLngBounds, latLngBounds, type Map as LeafletMap } from 'leaflet';
-import { type ReactNode, useEffect, useEffectEvent, useRef, useState } from 'react';
+import { type ReactNode, useCallback, useEffect, useEffectEvent, useRef, useState } from 'react';
 import { Link, useLocation, useMatch } from 'react-router';
 import { EXPLORE, HOME } from '../components/layout/navigation';
 import { ControlGroup } from '../components/map/ControlGroup';
@@ -167,7 +167,10 @@ export function MapPage() {
   }, [shares]);
 
   const findPerson = (person: Person) => setSelection({ person, fly: true });
-  const selectMarker = (person: PersonOnMap) => setSelection({ person, fly: false });
+  const selectMarker = useCallback(
+    (person: PersonOnMap) => setSelection({ person, fly: false }),
+    [],
+  );
 
   function togglePanel() {
     setPanelOpen(selection !== null || !panelOpen);

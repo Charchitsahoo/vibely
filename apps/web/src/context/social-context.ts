@@ -21,7 +21,9 @@ export interface SocialContextValue {
   /** Numbers for the navigation. */
   unread: { requests: number; messages: number; notifications: number };
   getFriendState: (id: string) => FriendState;
-  effects: EffectStore;
 }
 
 export const SocialContext = createContext<SocialContextValue | null>(null);
+
+/** Separate, so that a new message does not make every marker on the map render again. */
+export const EffectsContext = createContext<EffectStore | null>(null);

@@ -4,7 +4,7 @@ import { useRequest } from '../hooks/useRequest';
 import { useSocket, useSocketEvent } from '../hooks/useSocket';
 import { createEffectStore } from '../services/effect-store';
 import { fetchChats, fetchFriends, fetchNotifications } from '../services/social';
-import { SocialContext, type SocialContextValue } from './social-context';
+import { EffectsContext, SocialContext, type SocialContextValue } from './social-context';
 
 /** Several events often arrive together. */
 const DELAY = { delay: 150 };
@@ -67,11 +67,10 @@ export function SocialProvider({ children }: { children: ReactNode }) {
     friendChanges,
     unread,
     getFriendState,
-    effects,
   };
   return (
     <SocialContext value={value}>
-      {children}
+      <EffectsContext value={effects}>{children}</EffectsContext>
       <Toasts />
     </SocialContext>
   );

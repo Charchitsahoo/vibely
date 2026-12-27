@@ -1,4 +1,4 @@
-import { Types } from 'mongoose';
+import { type PipelineStage, Types } from 'mongoose';
 import { type MessageFields, MessageModel } from '../models/message.model.ts';
 import { type Conversation, getPair, type Message } from '../types/social.ts';
 import { runQuery } from './run-query.ts';
@@ -25,6 +25,15 @@ function toMessage(document: MessageDocument): Message {
   };
 }
 
+/** Written so that MongoDB jumps from one conversation to the next in the index. */
+export function latestMessages(pairs: readonly string[]): PipelineStage[] {
+  return [
+    { $match: { pair: { $in: [...pairs] } } },
+    { $sort: { pair: 1, _id: -1 } },
+    { $group: { _id: '$pair', last: { $first: '$$ROOT' } } },
+  ];
+}
+
 export const mongoMessageRepository: MessageRepository = {
   async create(senderId, recipientId, text) {
     const pair = getPair(senderId, recipientId);
@@ -45,23 +54,25 @@ export const mongoMessageRepository: MessageRepository = {
 
   async findConversations(userId, otherIds) {
     const pairs = otherIds.map((id) => getPair(userId, id));
-    const isUnread = {
-      $and: [{ $eq: ['$recipientId', new Types.ObjectId(userId)] }, { $eq: ['$read', false] }],
-    };
-    const groups = await runQuery(() =>
-      MessageModel.aggregate<{ last: MessageDocument; unread: number }>([
-        { $match: { pair: { $in: pairs } } },
-        { $sort: { pair: 1, _id: -1 } },
-        {
-          $group: {
-            _id: '$pair',
-            last: { $first: '$$ROOT' },
-            unread: { $sum: { $cond: [isUnread, 1, 0] } },
+    // Two queries that each only touch their index. A single one would read every message.
+    const [latest, counts] = await Promise.all([
+      runQuery(() => MessageModel.aggregate<{ last: MessageDocument }>(latestMessages(pairs))),
+      runQuery(() =>
+        MessageModel.aggregate<{ _id: string; unread: number }>([
+          {
+            $match: {
+              recipientId: new Types.ObjectId(userId),
+              pair: { $in: pairs },
+              read: false,
+            },
           },
-        },
-      ]),
-    );
-    return groups.map(({ last, unread }) => {
+          { $group: { _id: '$pair', unread: { $sum: 1 } } },
+        ]),
+      ),
+    ]);
+    const unreadByPair = new Map(counts.map(({ _id, unread }) => [_id, unread]));
+    return latest.map(({ last }) => {
+      const unread = unreadByPair.get(last.pair) ?? 0;
       const lastMessage = toMessage(last);
       const { senderId, recipientId } = lastMessage;
       return { userId: senderId === userId ? recipientId : senderId, lastMessage, unread };

@@ -218,6 +218,15 @@ describe('presence', () => {
     });
   }
 
+  test('ends at once when signing out right after a reload', async () => {
+    const { leosBrowser, viewer, mover } = await startPair();
+    mover.close();
+    await sleep(10);
+    await leosBrowser.send('POST', '/api/auth/logout');
+    await sleep(QUIET_MS);
+    assert.ok(viewer.messages.some(({ event }) => event === 'presence:offline'));
+  });
+
   test('follows a change of the audience at once', async () => {
     const { leosBrowser, viewer, mover, leoId } = await startPair();
     await setSharing(leosBrowser, { enabled: true });

@@ -33,7 +33,7 @@ export function createFriendService(
   async function accept(userId: string, requesterId: string): Promise<void> {
     if (!(await friendships.answer(userId, requesterId, 'accepted'))) throw noRequest();
     events.emit('friendship', { userIds: [userId, requesterId], friends: true });
-    await notifications.markRead(userId, { actorId: requesterId, kind: 'friend-request' });
+    await notifications.settle(userId, { actorId: requesterId, kind: 'friend-request' });
     await notifications.notify({
       userId: requesterId,
       actorId: userId,
@@ -123,7 +123,7 @@ export function createFriendService(
       if (!isDone) throw noRequest();
       events.emit('friendship', { userIds: [userId, otherId], friends: null });
       const [recipient, requester] = isIncoming ? [userId, otherId] : [otherId, userId];
-      await notifications.markRead(recipient, { actorId: requester, kind: 'friend-request' });
+      await notifications.settle(recipient, { actorId: requester, kind: 'friend-request' });
     },
 
     async remove(userId: string, friendId: string): Promise<void> {

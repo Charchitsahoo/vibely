@@ -59,7 +59,7 @@ Availability is not guaranteed and heavy use can be blocked, so these tiles are 
 
 ## Kafka
 
-Kafka is introduced in Phase 8, with KafkaJS as the planned client, under these constraints:
+Kafka is introduced in Phase 7, with KafkaJS as the planned client, under these constraints:
 
 - **Managed service only.** The development environment stays free of Java and Docker, so no broker runs locally.
 - **Permanently free.** The service needs a free tier without a time limit, no card requirement and no risk of unexpected charges. Trials do not qualify.
@@ -67,7 +67,7 @@ Kafka is introduced in Phase 8, with KafkaJS as the planned client, under these 
 - **Client vetted first.** KafkaJS is adopted only after checking its compatibility with the chosen service, its maintenance status and any known security issues. Its latest release, 2.2.4, dates from February 2023.
 - **Always optional.** Sign-in, the map, chat, gifts and notifications must keep working when no broker is configured or reachable, both locally and in production.
 
-No suitable service has been selected yet. If none exists when Phase 8 begins, the Kafka integration stays disabled by default until one becomes available, and the limitation is documented here. Kafka is not replaced with another technology without an explicit decision.
+No suitable service has been selected yet. If none exists when Phase 7 begins, the Kafka integration stays disabled by default until one becomes available, and the limitation is documented here. Kafka is not replaced with another technology without an explicit decision.
 
 ### Testing without a broker
 

@@ -103,7 +103,7 @@ Copy-Item .env.example .env
 | `PORT`                      | Port the API listens on                                         | `5000`                     |
 | `APP_URL`                   | Address people open in their browser                            | `http://localhost:5173`    |
 | `TRUSTED_PROXIES`           | Number of reverse proxies in front of the API                   | `0`                        |
-| `CORS_ORIGIN`               | Other origins allowed to read public responses, comma-separated | `http://localhost:5173`    |
+| `CORS_ORIGIN`               | Other origins allowed to read public responses, comma-separated | Same as `APP_URL`          |
 | `MONGODB_URI`               | MongoDB connection string                                       | None                       |
 | `GOOGLE_CLIENT_ID`          | ID of the Google OAuth client                                   | None                       |
 | `GOOGLE_CLIENT_SECRET`      | Secret of the Google OAuth client                               | None                       |
@@ -172,10 +172,10 @@ After a build, `npm start --workspace apps/server` runs the compiled API and `np
 - [x] Phase 3: Google authentication and profiles
 - [x] Phase 4: Dashboard and social map
 - [x] Phase 5: Real-time presence and location
-- [x] Phase 6: Avatar interactions, gifts, friends, chat and notifications (includes the former phase 7)
-- [ ] Phase 8: Event processing with Apache Kafka
-- [ ] Phase 9: Testing, security and optimization
-- [ ] Phase 10: Deployment
+- [x] Phase 6: Avatar interactions, gifts, friends, chat and notifications
+- [ ] Phase 7: Event processing with Apache Kafka (postponed, optional)
+- [x] Phase 8: Testing, security and optimization
+- [ ] Phase 9: Deployment
 
 ## Documentation
 

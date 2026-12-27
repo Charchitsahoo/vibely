@@ -1,5 +1,5 @@
 import { use, useSyncExternalStore } from 'react';
-import { SocialContext } from '../context/social-context';
+import { EffectsContext, SocialContext } from '../context/social-context';
 
 /** Friends, chats and notifications of the signed-in person. */
 export function useSocial() {
@@ -10,6 +10,7 @@ export function useSocial() {
 
 /** What someone's avatar is doing at the moment. */
 export function useAvatarEffect(userId: string) {
-  const { effects } = useSocial();
+  const effects = use(EffectsContext);
+  if (!effects) throw new Error('useAvatarEffect needs a SocialProvider above it');
   return useSyncExternalStore(effects.subscribe, () => effects.get(userId));
 }

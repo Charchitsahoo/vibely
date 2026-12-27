@@ -26,4 +26,7 @@ const messageSchema = new Schema<MessageFields>(
 // One conversation, the latest message first.
 messageSchema.index({ pair: 1, _id: -1 });
 
+// Unread messages. Read ones are left out, which keeps this index small.
+messageSchema.index({ recipientId: 1, pair: 1 }, { partialFilterExpression: { read: false } });
+
 export const MessageModel = model('Message', messageSchema);

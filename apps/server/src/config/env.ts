@@ -37,8 +37,8 @@ function parseAppUrl(value: string | undefined, production: boolean): string {
   return url.origin;
 }
 
-function parseOrigins(value: string | undefined): string[] {
-  return (value || DEFAULT_WEB_ADDRESS)
+function parseOrigins(value: string | undefined, appUrl: string): string[] {
+  return (value || appUrl)
     .split(',')
     .map((origin) => origin.trim())
     .filter(Boolean);
@@ -53,10 +53,11 @@ function parseGoogle(clientId: string | undefined, clientSecret: string | undefi
 }
 
 export function readEnv(source: NodeJS.ProcessEnv): Env {
+  const appUrl = parseAppUrl(source.APP_URL, source.NODE_ENV === 'production');
   return {
     port: parseInteger('PORT', source.PORT, DEFAULT_PORT, 65535),
-    appUrl: parseAppUrl(source.APP_URL, source.NODE_ENV === 'production'),
-    corsOrigins: parseOrigins(source.CORS_ORIGIN),
+    appUrl,
+    corsOrigins: parseOrigins(source.CORS_ORIGIN, appUrl),
     trustedProxies: parseInteger('TRUSTED_PROXIES', source.TRUSTED_PROXIES, 0, 10),
     mongodbUri: source.MONGODB_URI || undefined,
     google: parseGoogle(source.GOOGLE_CLIENT_ID, source.GOOGLE_CLIENT_SECRET),

@@ -1,3 +1,4 @@
+import { memo } from 'react';
 import { Circle } from 'react-leaflet';
 import { SPOT_ACCURACY_KM } from '../../config/map';
 import { useLocationSharing } from '../../hooks/useLocationSharing';
@@ -27,7 +28,9 @@ interface PersonMarkerProps {
   onSelect: (person: PersonOnMap) => void;
 }
 
-export function PersonMarker({ person, selected, showName, onSelect }: PersonMarkerProps) {
+/** There can be many of these, so each one only renders again when its person changes. */
+export const PersonMarker = memo(function PersonMarker(props: PersonMarkerProps) {
+  const { person, selected, showName, onSelect } = props;
   const isLive = usePresence(person.id) === 'live';
 
   return (
@@ -61,7 +64,7 @@ export function PersonMarker({ person, selected, showName, onSelect }: PersonMar
       </button>
     </HtmlMarker>
   );
-}
+});
 
 interface GroupMarkerProps {
   people: readonly [PersonOnMap, ...PersonOnMap[]];

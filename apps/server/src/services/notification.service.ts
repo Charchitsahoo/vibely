@@ -15,16 +15,36 @@ export function createNotificationService(
   people: PeopleRepository,
   events: SocialEvents,
 ) {
+  /**
+   * What a notification is about has already happened. Reporting a failure here would make
+   * people repeat it, for example send the same message twice.
+   */
+  async function attempt(task: () => Promise<void>): Promise<void> {
+    try {
+      await task();
+    } catch (error) {
+      const reason = error instanceof Error ? error.message : 'unknown error';
+      console.error('Unable to update notifications:', reason);
+    }
+  }
+
+  async function markRead(userId: string, filter?: NotificationFilter): Promise<void> {
+    if (await notifications.markRead(userId, filter)) {
+      events.emit('notifications-read', { userId });
+    }
+  }
+
   return {
-    async notify(input: NotificationInput): Promise<void> {
-      const notification = await notifications.add(input);
-      const [unread, [actor]] = await Promise.all([
-        notifications.countUnread(input.userId),
-        people.findContacts([input.actorId]),
-      ]);
-      if (!actor) return;
-      events.emit('notification', { notification: { ...notification, actor }, unread });
-    },
+    notify: (input: NotificationInput): Promise<void> =>
+      attempt(async () => {
+        const notification = await notifications.add(input);
+        const [unread, [actor]] = await Promise.all([
+          notifications.countUnread(input.userId),
+          people.findContacts([input.actorId]),
+        ]);
+        if (!actor) return;
+        events.emit('notification', { notification: { ...notification, actor }, unread });
+      }),
 
     async list(
       userId: string,
@@ -44,10 +64,10 @@ export function createNotificationService(
       };
     },
 
-    async markRead(userId: string, filter?: NotificationFilter): Promise<void> {
-      if (await notifications.markRead(userId, filter)) {
-        events.emit('notifications-read', { userId });
-      }
-    },
+    markRead,
+
+    /** Clears what someone has just dealt with elsewhere. */
+    settle: (userId: string, filter: NotificationFilter): Promise<void> =>
+      attempt(() => markRead(userId, filter)),
   };
 }

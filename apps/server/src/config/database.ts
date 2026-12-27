@@ -27,6 +27,8 @@ export async function openDatabase(uri: string, databaseName = getDefaultName(ur
     bufferCommands: false,
     maxPoolSize: 10,
     serverSelectionTimeoutMS: 10_000,
+    // A connection that silently died must not keep requests waiting forever.
+    socketTimeoutMS: 30_000,
     // Indexes are created below, where a failure can be reported and retried.
     autoCreate: false,
     autoIndex: false,

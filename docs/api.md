@@ -270,6 +270,18 @@ The API applies these rules itself and does not rely on the web app:
 - **Nothing private for others.** Other people never receive email addresses, Google IDs, sharing settings or exact times.
 - **No positions in the log.** The API does not log request bodies.
 
+## Security headers
+
+Every response of the API carries `X-Content-Type-Options`, `Referrer-Policy` and a `Content-Security-Policy` that allows nothing, plus `Strict-Transport-Security` when `APP_URL` starts with `https://`. Request bodies are limited to 20 kB.
+
+A production build of the web app contains its own policy: scripts and connections only from its own address, images from any `https://` address. A page can't forbid being framed by itself, so the host has to send `frame-ancestors 'none'` as a header.
+
+## Failures
+
+- While MongoDB can't be reached, the API keeps running and answers with 503. The driver reconnects by itself.
+- A message, request or gift counts as sent once it is saved or delivered. If only the notification about it fails, this is logged and not reported as an error, so nobody sends it twice.
+- The web app gives up on a request after 25 seconds, reconnects by itself, and then loads what it missed.
+
 ## Sessions
 
 The session token is a random 256-bit value in a cookie. The database only stores its SHA-256 hash, so its contents can't be used to sign in. Sessions end when signing out, or after 30 days.

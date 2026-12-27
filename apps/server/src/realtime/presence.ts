@@ -2,6 +2,7 @@ import type { Viewer } from '../types/social.ts';
 import type { User } from '../types/user.ts';
 
 interface Connection {
+  sessionId: string;
   /** Whether this device follows its position at the moment. */
   live: boolean;
   /** Set after a disconnect, until the time to come back is over. */
@@ -60,7 +61,7 @@ export function createPresence(options: PresenceOptions) {
   return {
     isLive,
 
-    connect(userId: string, socketId: string): void {
+    connect(userId: string, socketId: string, sessionId: string): void {
       const entry = entries.get(userId) ?? {
         connections: new Map(),
         user: null,
@@ -68,17 +69,27 @@ export function createPresence(options: PresenceOptions) {
         friendIds: null,
         friendChanges: 0,
       };
-      entry.connections.set(socketId, { live: false });
+      entry.connections.set(socketId, { sessionId, live: false });
       entries.set(userId, entry);
     },
 
     /** Waits before letting go, so that reloading a page does not look like leaving. */
-    disconnect(userId: string, socketId: string, immediately = false): void {
+    disconnect(userId: string, socketId: string): void {
       const connection = entries.get(userId)?.connections.get(socketId);
       if (!connection) return;
       clearTimeout(connection.leaving);
-      if (immediately) remove(userId, socketId);
-      else connection.leaving = setTimeout(remove, graceMs, userId, socketId);
+      connection.leaving = setTimeout(remove, graceMs, userId, socketId);
+    },
+
+    /** Lets go at once, also of a page that was reloaded a moment before signing out. */
+    endSession(sessionId: string): void {
+      for (const [userId, { connections }] of [...entries]) {
+        for (const [socketId, connection] of [...connections]) {
+          if (connection.sessionId !== sessionId) continue;
+          clearTimeout(connection.leaving);
+          remove(userId, socketId);
+        }
+      }
     },
 
     /** Keeps what is known about someone up to date, starting from their first connection. */

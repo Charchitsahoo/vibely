@@ -70,8 +70,6 @@ export interface SocketData {
   userId: string;
   sessionId: string;
   expiresAt: number;
-  /** Whether the session is over, so there is no point in waiting for a reconnection. */
-  ended?: boolean;
 }
 
 /** Why a connection was refused, as found in the data of the client's connect_error. */

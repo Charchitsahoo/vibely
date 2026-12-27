@@ -20,6 +20,9 @@ export class ApiError extends Error {
   }
 }
 
+/** Long enough for a slow phone connection, but not forever. */
+const TIMEOUT_MS = 25_000;
+
 interface RequestOptions {
   method?: 'GET' | 'POST' | 'PUT' | 'PATCH' | 'DELETE';
   body?: unknown;
@@ -35,12 +38,13 @@ export async function callApi<T = undefined>(
   path: string,
   { method = 'GET', body, signal }: RequestOptions = {},
 ): Promise<T> {
+  const timeout = AbortSignal.timeout(TIMEOUT_MS);
   let response: Response;
   let result: ApiResponse<T>;
   try {
     response = await fetch(`/api${path}`, {
       method,
-      signal,
+      signal: signal ? AbortSignal.any([signal, timeout]) : timeout,
       ...(body !== undefined && {
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify(body),
@@ -49,6 +53,7 @@ export async function callApi<T = undefined>(
     result = (await response.json()) as ApiResponse<T>;
   } catch (error) {
     if (signal?.aborted) throw error;
+    if (timeout.aborted) throw new ApiError(0, 'This is taking too long. Please try again.');
     throw new ApiError(0, "Vibely can't be reached. Check your connection and try again.");
   }
 

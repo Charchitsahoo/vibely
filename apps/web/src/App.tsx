@@ -4,14 +4,25 @@ import { BrowserRouter, Route, Routes } from 'react-router';
 import { RequireAuth } from './components/auth/RequireAuth';
 import { PageLoader } from './components/layout/PageLoader';
 import { ScrollToTop } from './components/layout/ScrollToTop';
+import { ErrorBoundary } from './components/layout/ErrorBoundary';
 import { AuthProvider } from './context/AuthProvider';
-import { LandingPage } from './pages/LandingPage';
 
-// The landing page is the usual first stop. Everything else loads when it is needed.
-const AppShell = lazy(async () => ({
-  default: (await import('./components/layout/AppShell')).AppShell,
-}));
-const MapPage = lazy(async () => ({ default: (await import('./pages/MapPage')).MapPage }));
+const loadLanding = () => import('./pages/LandingPage');
+const loadShell = () => import('./components/layout/AppShell');
+const loadMap = () => import('./pages/MapPage');
+
+/** Fetches the first page along with the session check instead of after it. */
+function preloadFirstPage(path: string): void {
+  const loaders =
+    path === '/' ? [loadLanding] : /^\/(dashboard|explore)/.test(path) ? [loadShell, loadMap] : [];
+  // A failure is reported when the page is actually needed.
+  for (const load of loaders) load().catch(() => undefined);
+}
+preloadFirstPage(window.location.pathname);
+
+const LandingPage = lazy(async () => ({ default: (await loadLanding()).LandingPage }));
+const AppShell = lazy(async () => ({ default: (await loadShell()).AppShell }));
+const MapPage = lazy(async () => ({ default: (await loadMap()).MapPage }));
 const FriendsPage = lazy(async () => ({
   default: (await import('./pages/FriendsPage')).FriendsPage,
 }));
@@ -45,36 +56,38 @@ export function App() {
   return (
     <LazyMotion features={domAnimation} strict>
       <MotionConfig reducedMotion="user">
-        <BrowserRouter>
-          <ScrollToTop />
-          <AuthProvider>
-            <Suspense fallback={<PageLoader />}>
-              <Routes>
-                <Route index element={<LandingPage />} />
-                <Route path="sign-in" element={<SignInPage />} />
-                <Route path="privacy" element={<PrivacyPage />} />
-                <Route path="terms" element={<TermsPage />} />
-                <Route element={<RequireAuth />}>
-                  <Route element={<AppShell />}>
-                    {/* Both show the same map, which stays open when moving between them. */}
-                    <Route element={<MapPage />}>
-                      <Route path="dashboard" element={null} />
-                      <Route path="explore" element={null} />
-                    </Route>
-                    <Route path="messages/:id?" element={<MessagesPage />} />
-                    <Route element={<PageFrame />}>
-                      <Route path="friends" element={<FriendsPage />} />
-                      <Route path="notifications" element={<NotificationsPage />} />
-                      <Route path="profile" element={<ProfilePage />} />
-                      <Route path="settings" element={<SettingsPage />} />
+        <ErrorBoundary>
+          <BrowserRouter>
+            <ScrollToTop />
+            <AuthProvider>
+              <Suspense fallback={<PageLoader />}>
+                <Routes>
+                  <Route index element={<LandingPage />} />
+                  <Route path="sign-in" element={<SignInPage />} />
+                  <Route path="privacy" element={<PrivacyPage />} />
+                  <Route path="terms" element={<TermsPage />} />
+                  <Route element={<RequireAuth />}>
+                    <Route element={<AppShell />}>
+                      {/* Both show the same map, which stays open when moving between them. */}
+                      <Route element={<MapPage />}>
+                        <Route path="dashboard" element={null} />
+                        <Route path="explore" element={null} />
+                      </Route>
+                      <Route path="messages/:id?" element={<MessagesPage />} />
+                      <Route element={<PageFrame />}>
+                        <Route path="friends" element={<FriendsPage />} />
+                        <Route path="notifications" element={<NotificationsPage />} />
+                        <Route path="profile" element={<ProfilePage />} />
+                        <Route path="settings" element={<SettingsPage />} />
+                      </Route>
                     </Route>
                   </Route>
-                </Route>
-                <Route path="*" element={<NotFoundPage />} />
-              </Routes>
-            </Suspense>
-          </AuthProvider>
-        </BrowserRouter>
+                  <Route path="*" element={<NotFoundPage />} />
+                </Routes>
+              </Suspense>
+            </AuthProvider>
+          </BrowserRouter>
+        </ErrorBoundary>
       </MotionConfig>
     </LazyMotion>
   );
