@@ -2,9 +2,11 @@
 
 > Your world. Your people. Your vibe.
 
+**Live demo:** [vibely-a4bq.onrender.com](https://vibely-a4bq.onrender.com). It runs on free hosting, so the first visit after a break takes about a minute to load.
+
 Vibely is a real-time social map playground. Friends appear as animated avatars on a shared map, where they can wave, react, send virtual gifts and chat with each other. Location sharing is always optional.
 
-The project is in early development, and features are added one phase at a time, as listed in the [roadmap](#roadmap). Available today:
+Available today, with further plans in the [roadmap](#roadmap):
 
 - A landing page with an interactive preview of the map
 - Signing in with Google, with sessions that are kept in secure cookies
@@ -176,7 +178,7 @@ After a build, `npm start --workspace apps/server` runs the compiled API and `np
 - [x] Phase 6: Avatar interactions, gifts, friends, chat and notifications
 - [ ] Phase 7: Event processing with Apache Kafka (postponed, optional)
 - [x] Phase 8: Testing, security and optimization
-- [ ] Phase 9: Deployment
+- [x] Phase 9: Deployment
 
 ## Documentation
 
