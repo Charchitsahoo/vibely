@@ -1,8 +1,8 @@
 # Hosting options
 
-Vibely has to run at zero cost and remain recoverable after six months without use. This page records what each candidate service documents about its free plan. MongoDB Atlas and Google sign-in are already needed during development; [Setting up sign-in](account-setup.md) describes the steps. Everything else is selected in the deployment phase.
+Vibely has to run at zero cost and remain recoverable after six months without use. This page records what each candidate service documents about its free plan. MongoDB Atlas and Google sign-in are already needed during development; [Setting up sign-in](account-setup.md) describes the steps. The web app and the API run together on Render, as described under [Deploying to Render](#deploying-to-render).
 
-Last checked: 24 December 2026. Free plans change, so check the linked sources again before relying on them.
+Last checked: 24 December 2026, Render again on 27 December 2026. Free plans change, so check the linked sources again before relying on them.
 
 | Service                                         | Free plan                                                                                                                                               | Card required?                                      | Inactivity policy                                                                                      | Data retention                                                                              | Risks                                                                                                        |
 | ----------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------- | ------------------------------------------------------------------------------------------------------ | ------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------ |
@@ -24,6 +24,19 @@ Last checked: 24 December 2026. Free plans change, so check the linked sources a
 - A Google OAuth client that was deleted for inactivity can be replaced by a new one. Vibely recognises people by Google's permanent account number, so existing accounts keep working.
 - The API must not write anything important to the local disk.
 - No payment method should be added to Render, so that exceeding a limit suspends the service instead of creating a charge.
+
+## Deploying to Render
+
+One free web service runs everything: with `NODE_ENV=production`, the API also delivers the built web app. [render.yaml](../render.yaml) contains the settings.
+
+1. Sign in to [Render](https://dashboard.render.com) with GitHub and give it access to this repository. Do not add a payment method.
+2. Choose **New → Blueprint**, select the repository, and enter `MONGODB_URI`, `GOOGLE_CLIENT_ID` and `GOOGLE_CLIENT_SECRET` when asked. They are only stored in Render.
+3. Open the service and copy its address, for example `https://vibely.onrender.com`. The API uses it as `APP_URL` by itself; set `APP_URL` only for a domain of your own.
+4. In the service, open **Connect → Outbound** and add each address range to the IP access list in Atlas.
+5. In the Google OAuth client, add the address as an authorised JavaScript origin, and the address followed by `/api/auth/google/callback` as a redirect URI.
+6. Restart the service with **Manual Deploy**, and sign in.
+
+Every push to `main` deploys the new version. **Rollback** in the list of deploys returns to an earlier one.
 
 ## What sign-in needs from hosting
 

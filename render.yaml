@@ -1,0 +1,25 @@
+# Runs the web app and the API as one free service on https://render.com
+services:
+  - type: web
+    name: vibely
+    runtime: node
+    plan: free
+    region: singapore
+    branch: main
+    buildCommand: npm ci --include=dev && npm run build
+    startCommand: npm start --workspace apps/server
+    healthCheckPath: /api/health
+    envVars:
+      - key: NODE_ENV
+        value: production
+      - key: NODE_VERSION
+        value: 24.10.0
+      - key: TRUSTED_PROXIES
+        value: 1
+      # Secrets are entered in the Render dashboard and never stored in this file.
+      - key: MONGODB_URI
+        sync: false
+      - key: GOOGLE_CLIENT_ID
+        sync: false
+      - key: GOOGLE_CLIENT_SECRET
+        sync: false

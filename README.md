@@ -71,6 +71,7 @@ vibely/
 │           └── server.ts     Entry point
 ├── docs/                     Project documentation
 ├── .env.example              Environment variable template
+├── render.yaml               Hosting configuration
 └── package.json              Workspace scripts
 ```
 

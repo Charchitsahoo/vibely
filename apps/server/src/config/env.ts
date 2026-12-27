@@ -11,6 +11,7 @@ export interface Env {
   corsOrigins: string[];
   /** How many reverse proxies stand between the browser and this API. */
   trustedProxies: number;
+  production: boolean;
   mongodbUri: string | undefined;
   google: { clientId: string; clientSecret: string } | undefined;
 }
@@ -53,12 +54,15 @@ function parseGoogle(clientId: string | undefined, clientSecret: string | undefi
 }
 
 export function readEnv(source: NodeJS.ProcessEnv): Env {
-  const appUrl = parseAppUrl(source.APP_URL, source.NODE_ENV === 'production');
+  const production = source.NODE_ENV === 'production';
+  // Render sets the second one to the address it has assigned.
+  const appUrl = parseAppUrl(source.APP_URL || source.RENDER_EXTERNAL_URL, production);
   return {
     port: parseInteger('PORT', source.PORT, DEFAULT_PORT, 65535),
     appUrl,
     corsOrigins: parseOrigins(source.CORS_ORIGIN, appUrl),
     trustedProxies: parseInteger('TRUSTED_PROXIES', source.TRUSTED_PROXIES, 0, 10),
+    production,
     mongodbUri: source.MONGODB_URI || undefined,
     google: parseGoogle(source.GOOGLE_CLIENT_ID, source.GOOGLE_CLIENT_SECRET),
   };

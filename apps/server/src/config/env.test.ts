@@ -8,6 +8,7 @@ test('has working defaults for local development', () => {
     appUrl: 'http://localhost:5173',
     corsOrigins: ['http://localhost:5173'],
     trustedProxies: 0,
+    production: false,
     mongodbUri: undefined,
     google: undefined,
   });
@@ -29,9 +30,17 @@ test('reads every setting', () => {
     appUrl: 'https://vibely.example',
     corsOrigins: ['https://a.example', 'https://b.example'],
     trustedProxies: 2,
+    production: true,
     mongodbUri: 'mongodb://db.example/vibely',
     google: { clientId: 'id', clientSecret: 'secret' },
   });
+});
+
+test('uses the address assigned by the host unless there is another one', () => {
+  const RENDER_EXTERNAL_URL = 'https://vibely.onrender.com';
+  assert.equal(readEnv({ RENDER_EXTERNAL_URL }).appUrl, RENDER_EXTERNAL_URL);
+  const APP_URL = 'https://vibely.example';
+  assert.equal(readEnv({ APP_URL, RENDER_EXTERNAL_URL }).appUrl, APP_URL);
 });
 
 test('only trusts the web app when no other origins are set', () => {

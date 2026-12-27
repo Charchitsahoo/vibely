@@ -1,3 +1,5 @@
+import { existsSync } from 'node:fs';
+import { fileURLToPath } from 'node:url';
 import { createApp } from './app.ts';
 import { connectDatabase, disconnectDatabase, isDatabaseReady } from './config/database.ts';
 import { loadEnv } from './config/env.ts';
@@ -32,6 +34,15 @@ const services = createServices({
   userRepository: mongoUserRepository,
 });
 
+/** During development, Vite delivers the web app. */
+const webDirectory = env.production
+  ? fileURLToPath(new URL('../../web/dist', import.meta.url))
+  : undefined;
+if (webDirectory && !existsSync(webDirectory)) {
+  console.error('The web app has not been built. Run npm run build first.');
+  process.exit(1);
+}
+
 const app = createApp({
   appUrl: env.appUrl,
   corsOrigins: env.corsOrigins,
@@ -39,6 +50,7 @@ const app = createApp({
   isDatabaseReady,
   services,
   trustedProxies: env.trustedProxies,
+  webDirectory,
 });
 
 const server = app.listen(env.port, (error) => {
